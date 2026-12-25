@@ -1,0 +1,650 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  Download,
+  Flower2,
+  MessageCircle,
+  Phone,
+  RotateCcw,
+  Save,
+  Tag,
+} from 'lucide-react';
+import {
+  DEFAULT_STUDIO_SETTINGS,
+  type CoupleVoucherId,
+  type StudioSettings,
+} from '@/lib/site-settings';
+import type { MassageService, ShopProduct } from '@/lib/data';
+import { TRANSLATIONS } from '@/lib/translations';
+
+interface AdminSettingsClientProps {
+  initialSettings: StudioSettings;
+}
+
+const MASSAGE_ORDER: MassageService['id'][] = [
+  'thaimassage',
+  'thai-oil',
+  'oil',
+  'sport',
+  'neck-back',
+  'face-head',
+];
+
+const COUPLE_ORDER: CoupleVoucherId[] = [
+  'couple-neck-30',
+  'couple-oil-60',
+  'couple-oil-90',
+];
+
+const SHOP_ORDER: ShopProduct['id'][] = [
+  'candle-lemongrass',
+  'oil-jasmine',
+  'soap-herbal',
+  'jewelry-thai',
+];
+
+const STORAGE_SETTINGS_CACHE = 'thaihaus_studio_settings_cache';
+
+export default function AdminSettingsClient({
+  initialSettings,
+}: AdminSettingsClientProps) {
+  const [settings, setSettings] = useState<StudioSettings>(initialSettings);
+  const [saving, setSaving] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const tEn = TRANSLATIONS.en;
+
+  const updateContact = <K extends keyof StudioSettings['contact']>(
+    key: K,
+    value: StudioSettings['contact'][K]
+  ) => {
+    setStatusMessage(null);
+    setSettings((prev) => ({
+      ...prev,
+      contact: {
+        ...prev.contact,
+        [key]: value,
+      },
+    }));
+  };
+
+  const updateMassageOption = (
+    serviceId: MassageService['id'],
+    idx: number,
+    field: 'minutes' | 'priceEur',
+    raw: string
+  ) => {
+    setStatusMessage(null);
+    const num = Math.max(0, Number(raw) || 0);
+    setSettings((prev) => {
+      const nextOpts = prev.pricing.massages[serviceId].map((opt, i) =>
+        i === idx ? { ...opt, [field]: num } : opt
+      );
+      return {
+        ...prev,
+        pricing: {
+          ...prev.pricing,
+          massages: {
+            ...prev.pricing.massages,
+            [serviceId]: nextOpts,
+          },
+        },
+      };
+    });
+  };
+
+  const updateCoupleOption = (
+    id: CoupleVoucherId,
+    field: 'minutes' | 'priceEur',
+    raw: string
+  ) => {
+    setStatusMessage(null);
+    const num = Math.max(0, Number(raw) || 0);
+    setSettings((prev) => ({
+      ...prev,
+      pricing: {
+        ...prev.pricing,
+        coupleVouchers: {
+          ...prev.pricing.coupleVouchers,
+          [id]: {
+            ...prev.pricing.coupleVouchers[id],
+            [field]: num,
+          },
+        },
+      },
+    }));
+  };
+
+  const updateShopPrice = (id: ShopProduct['id'], raw: string) => {
+    setStatusMessage(null);
+    const num = Math.max(0, Number(raw) || 0);
+    setSettings((prev) => ({
+      ...prev,
+      pricing: {
+        ...prev.pricing,
+        shopProducts: {
+          ...prev.pricing.shopProducts,
+          [id]: num,
+        },
+      },
+    }));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setStatusMessage(null);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.settings) {
+        throw new Error(data.error || 'Failed to save settings.');
+      }
+      setSettings(data.settings);
+      try {
+        window.localStorage.setItem(
+          STORAGE_SETTINGS_CACHE,
+          JSON.stringify(data.settings)
+        );
+      } catch {
+        // Ignore storage restrictions.
+      }
+      setStatusMessage({
+        kind: 'success',
+        text: 'Settings saved. Your public website now reflects these values.',
+      });
+    } catch {
+      try {
+        window.localStorage.setItem(
+          STORAGE_SETTINGS_CACHE,
+          JSON.stringify(settings)
+        );
+      } catch {
+        // ignore
+      }
+      setStatusMessage({
+        kind: 'error',
+        text: 'Could not save to the server file right now. Changes were cached in this browser — you can also export the JSON below.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    setSettings(DEFAULT_STUDIO_SETTINGS);
+    setStatusMessage({
+      kind: 'success',
+      text: 'Defaults loaded. Click "Save changes" to apply them.',
+    });
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(settings, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'site-settings.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="min-h-screen bg-warm-alabaster-cream text-on-warm-alabaster-cream">
+      <header className="sticky top-0 z-30 bg-warm-alabaster-cream/95 backdrop-blur-sm border-b border-outline-variant">
+        <div className="max-w-5xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Flower2
+              className="w-6 h-6 text-muted-antique-gold shrink-0"
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="font-title text-lg sm:text-xl font-semibold text-deep-dark-olive leading-tight truncate">
+                Studio Settings
+              </p>
+              <p className="text-xs text-on-surface-muted truncate">
+                Thaihausmassage Dresden · /api/settings
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to site</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-5 sm:px-6 py-10">
+        <form onSubmit={handleSave} className="flex flex-col gap-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <h1 className="font-headline text-3xl sm:text-4xl font-semibold text-deep-dark-olive">
+                WhatsApp, Booking &amp; Pricing
+              </h1>
+              <p className="text-sm text-on-surface-muted max-w-prose">
+                Update your contact details, toggle WhatsApp or online booking on when ready, and adjust all treatment, voucher, and shop prices in one place.
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green disabled:opacity-60 transition-colors text-sm font-semibold whitespace-nowrap shrink-0"
+            >
+              <Save className="w-4 h-4" aria-hidden="true" />
+              <span>{saving ? 'Saving…' : 'Save changes'}</span>
+            </button>
+          </div>
+
+          {statusMessage && (
+            <div
+              role="status"
+              className={`rounded-lg border px-5 py-3.5 text-sm flex items-center gap-2.5 ${
+                statusMessage.kind === 'success'
+                  ? 'bg-soft-olive-sage/80 border-earthy-olive-green/40 text-deep-dark-olive'
+                  : 'bg-gold-tint border-muted-antique-gold text-on-muted-antique-gold'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{statusMessage.text}</span>
+            </div>
+          )}
+
+          {/* 1. WHATSAPP & CONTACT */}
+          <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
+            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+              <div className="flex items-center gap-3">
+                <MessageCircle
+                  className="w-5 h-5 text-earthy-olive-green shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h2 className="font-headline text-2xl font-semibold text-deep-dark-olive">
+                    WhatsApp &amp; Phone
+                  </h2>
+                  <p className="text-xs text-on-surface-muted">
+                    Keep WhatsApp switched off while your number is still being finalized.
+                  </p>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+                <input
+                  type="checkbox"
+                  checked={settings.contact.whatsappEnabled}
+                  onChange={(e) =>
+                    updateContact('whatsappEnabled', e.target.checked)
+                  }
+                  className="w-4 h-4 accent-[#3F5221]"
+                />
+                <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
+                  {settings.contact.whatsappEnabled ? 'Live' : 'Pending'}
+                </span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>WhatsApp Display Number</span>
+                <input
+                  type="text"
+                  value={settings.contact.whatsappDisplay}
+                  onChange={(e) =>
+                    updateContact('whatsappDisplay', e.target.value)
+                  }
+                  placeholder="0176 / 46195584"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal tabular-nums focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>WhatsApp International Digits (for wa.me link)</span>
+                <input
+                  type="text"
+                  value={settings.contact.whatsappNumber}
+                  onChange={(e) =>
+                    updateContact('whatsappNumber', e.target.value)
+                  }
+                  placeholder="4917646195584"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal tabular-nums focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-earthy-olive-green" aria-hidden="true" />
+                  Studio Phone Display
+                </span>
+                <input
+                  type="text"
+                  value={settings.contact.phoneDisplay}
+                  onChange={(e) =>
+                    updateContact('phoneDisplay', e.target.value)
+                  }
+                  placeholder="0351 / 27806674"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal tabular-nums focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Instagram Handle</span>
+                <input
+                  type="text"
+                  value={settings.contact.instagramHandle}
+                  onChange={(e) =>
+                    updateContact('instagramHandle', e.target.value)
+                  }
+                  placeholder="@thaihausmassage.dresden"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Instagram Profile URL</span>
+                <input
+                  type="url"
+                  value={settings.contact.instagramUrl}
+                  onChange={(e) =>
+                    updateContact('instagramUrl', e.target.value)
+                  }
+                  placeholder="https://instagram.com/..."
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Google Maps URL</span>
+                <input
+                  type="url"
+                  value={settings.contact.mapsUrl}
+                  onChange={(e) => updateContact('mapsUrl', e.target.value)}
+                  placeholder="https://maps.google.com/..."
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+            </div>
+          </section>
+
+          {/* 2. ONLINE BOOKING */}
+          <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
+            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+              <div className="flex items-center gap-3">
+                <Calendar
+                  className="w-5 h-5 text-earthy-olive-green shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h2 className="font-headline text-2xl font-semibold text-deep-dark-olive">
+                    Online Booking
+                  </h2>
+                  <p className="text-xs text-on-surface-muted">
+                    When disabled, guests see a clear note that online booking is coming soon and are invited to call directly.
+                  </p>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+                <input
+                  type="checkbox"
+                  checked={settings.contact.onlineBookingEnabled}
+                  onChange={(e) =>
+                    updateContact('onlineBookingEnabled', e.target.checked)
+                  }
+                  className="w-4 h-4 accent-[#3F5221]"
+                />
+                <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
+                  {settings.contact.onlineBookingEnabled ? 'Live' : 'Pending'}
+                </span>
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+              <span>Optional External Booking Link (Google Reserve, Treatwell, Calendly…)</span>
+              <input
+                type="url"
+                value={settings.contact.onlineBookingUrl}
+                onChange={(e) =>
+                  updateContact('onlineBookingUrl', e.target.value)
+                }
+                placeholder="Leave blank to use the built-in request modal"
+                className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+              />
+            </label>
+          </section>
+
+          {/* 3. PRICING */}
+          <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
+            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+              <div className="flex items-center gap-3">
+                <Tag
+                  className="w-5 h-5 text-earthy-olive-green shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h2 className="font-headline text-2xl font-semibold text-deep-dark-olive">
+                    Massages, Vouchers &amp; Shop Pricing
+                  </h2>
+                  <p className="text-xs text-on-surface-muted">
+                    Toggle off &ldquo;Confirmed&rdquo; to show a subtle provisional-pricing note on the public page until final rates are set.
+                  </p>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+                <input
+                  type="checkbox"
+                  checked={settings.pricing.pricesConfirmed}
+                  onChange={(e) => {
+                    setStatusMessage(null);
+                    setSettings((prev) => ({
+                      ...prev,
+                      pricing: {
+                        ...prev.pricing,
+                        pricesConfirmed: e.target.checked,
+                      },
+                    }));
+                  }}
+                  className="w-4 h-4 accent-[#3F5221]"
+                />
+                <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
+                  {settings.pricing.pricesConfirmed ? 'Confirmed' : 'Provisional'}
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <h3 className="font-title text-lg font-semibold text-deep-dark-olive">
+                Treatments
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {MASSAGE_ORDER.map((id) => (
+                  <div
+                    key={id}
+                    className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4 flex flex-col gap-3"
+                  >
+                    <p className="font-semibold text-sm text-deep-dark-olive">
+                      {tEn.massages.items[id].name}
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      {settings.pricing.massages[id].map((opt, idx) => (
+                        <div
+                          key={idx}
+                          className="grid grid-cols-2 gap-3 items-center"
+                        >
+                          <label className="flex flex-col gap-1 text-xs text-on-surface-muted">
+                            <span>Minutes</span>
+                            <input
+                              type="number"
+                              min={10}
+                              max={300}
+                              value={opt.minutes}
+                              onChange={(e) =>
+                                updateMassageOption(
+                                  id,
+                                  idx,
+                                  'minutes',
+                                  e.target.value
+                                )
+                              }
+                              className="h-9 rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-sm text-deep-dark-olive tabular-nums"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 text-xs text-on-surface-muted">
+                            <span>Price (€)</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={9999}
+                              value={opt.priceEur}
+                              onChange={(e) =>
+                                updateMassageOption(
+                                  id,
+                                  idx,
+                                  'priceEur',
+                                  e.target.value
+                                )
+                              }
+                              className="h-9 rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-sm text-deep-dark-olive tabular-nums"
+                            />
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 pt-2 border-t border-outline-variant">
+              <h3 className="font-title text-lg font-semibold text-deep-dark-olive">
+                Couples &amp; Gift Vouchers
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {COUPLE_ORDER.map((id) => {
+                  const opt = settings.pricing.coupleVouchers[id];
+                  return (
+                    <div
+                      key={id}
+                      className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4 flex flex-col gap-3"
+                    >
+                      <p className="font-semibold text-sm text-deep-dark-olive">
+                        {tEn.massages.voucher.options[id]}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="flex flex-col gap-1 text-xs text-on-surface-muted">
+                          <span>Minutes</span>
+                          <input
+                            type="number"
+                            min={10}
+                            max={300}
+                            value={opt.minutes}
+                            onChange={(e) =>
+                              updateCoupleOption(id, 'minutes', e.target.value)
+                            }
+                            className="h-9 rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-sm text-deep-dark-olive tabular-nums"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1 text-xs text-on-surface-muted">
+                          <span>Price (€)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={9999}
+                            value={opt.priceEur}
+                            onChange={(e) =>
+                              updateCoupleOption(id, 'priceEur', e.target.value)
+                            }
+                            className="h-9 rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-sm text-deep-dark-olive tabular-nums"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 pt-2 border-t border-outline-variant">
+              <h3 className="font-title text-lg font-semibold text-deep-dark-olive">
+                Shop Products
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {SHOP_ORDER.map((id) => (
+                  <label
+                    key={id}
+                    className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4 flex flex-col gap-2"
+                  >
+                    <span className="font-semibold text-sm text-deep-dark-olive">
+                      {tEn.shop.items[id].name}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={9999}
+                        value={settings.pricing.shopProducts[id]}
+                        onChange={(e) => updateShopPrice(id, e.target.value)}
+                        className="h-9 w-full rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-sm text-deep-dark-olive tabular-nums"
+                      />
+                      <span className="text-sm font-semibold text-on-surface-muted">
+                        €
+                      </span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Export JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-on-surface-muted hover:text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                <span>Reset defaults</span>
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 px-7 h-11 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green disabled:opacity-60 transition-colors text-sm font-semibold"
+            >
+              <Save className="w-4 h-4" aria-hidden="true" />
+              <span>{saving ? 'Saving…' : 'Save changes'}</span>
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-deep-dark-olive: #1E2616;
+  --color-on-deep-dark-olive: #FAF8F4;
+  --color-earthy-olive-green: #3F5221;
+  --color-on-earthy-olive-green: #FAF8F4;
+  --color-soft-olive-sage: #D8DFCA;
+  --color-on-soft-olive-sage: #1E2616;
+  --color-warm-alabaster-cream: #FAF8F4;
+  --color-on-warm-alabaster-cream: #1E2616;
+  --color-muted-antique-gold: #B88E38;
+  --color-on-muted-antique-gold: #261900;
+  --color-gold-text: #6E4F0E;
+  --color-gold-tint: #F6E6BC;
+  --color-surface: #FAF8F4;
+  --color-on-surface: #1E2616;
+  --color-on-surface-muted: #47523A;
+  --color-surface-container: #D8DFCA;
+  --color-surface-container-low: #F2F0ED;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-outline: #8A947C;
+  --color-outline-variant: #C4C8BB;
+
+  --font-display: var(--font-cormorant-garamond), Georgia, serif;
+  --font-headline: var(--font-cormorant-garamond), Georgia, serif;
+  --font-title: var(--font-cormorant-garamond), Georgia, serif;
+  --font-body: var(--font-lato), system-ui, -apple-system, sans-serif;
+  --font-label: var(--font-lato), system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 8px;
+  --radius-DEFAULT: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FAF8F4;
+  color: #1E2616;
+  font-family: var(--font-lato), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: #D8DFCA;
+  color: #1E2616;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

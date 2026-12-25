@@ -1,0 +1,6 @@
+{
+  "name": "Thaihausmassage Dresden",
+  "description": "Authentische Thai-Massage, warme Ölmassagen und wohltuende Entspannung in Dresden-Pieschen (Bürgerstraße 33).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
