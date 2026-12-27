@@ -19,18 +19,6 @@ export interface StudioCalendarSettings {
   timezone: string;
 }
 
-export type BannerTone = 'offer' | 'notice' | 'holiday';
-
-export interface StudioBannerSettings {
-  enabled: boolean;
-  tone: BannerTone;
-  title: string;
-  message: string;
-  linkLabel: string;
-  linkUrl: string;
-  dismissible: boolean;
-}
-
 export interface StudioSettings {
   contact: {
     phoneDisplay: string;
@@ -45,7 +33,6 @@ export interface StudioSettings {
     mapsUrl: string;
   };
   calendar: StudioCalendarSettings;
-  banner: StudioBannerSettings;
   pricing: {
     pricesConfirmed: boolean;
     massages: Record<MassageService['id'], PriceOptionSetting[]>;
@@ -75,15 +62,6 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
     embedUrl: '',
     showAvailabilityInModal: false,
     timezone: 'Europe/Berlin',
-  },
-  banner: {
-    enabled: false,
-    tone: 'offer',
-    title: '',
-    message: '',
-    linkLabel: '',
-    linkUrl: '',
-    dismissible: true,
   },
   pricing: {
     pricesConfirmed: false,
@@ -211,26 +189,6 @@ export function sanitizeTimezone(value: unknown, fallback = 'Europe/Berlin'): st
   }
 }
 
-export function sanitizeBannerTone(value: unknown, fallback: BannerTone = 'offer'): BannerTone {
-  if (value === 'offer' || value === 'notice' || value === 'holiday') {
-    return value;
-  }
-  return fallback;
-}
-
-export function sanitizeBannerLinkUrl(value: unknown): string {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim().slice(0, 300);
-  if (!trimmed) return '';
-  if (/^#[a-zA-Z0-9\-_]+$/.test(trimmed)) {
-    return trimmed;
-  }
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    return trimmed;
-  }
-  return sanitizeSafeUrl(trimmed, '');
-}
-
 export function sanitizePhoneHref(phoneDisplay: string, fallback: string): string {
   const cleaned = phoneDisplay.replace(/[^\d+]/g, '');
   if (!cleaned) return fallback;
@@ -256,9 +214,6 @@ export function normalizeStudioSettings(input: unknown): StudioSettings {
     : {}) as Record<string, unknown>;
   const cal = (src.calendar && typeof src.calendar === 'object'
     ? src.calendar
-    : {}) as Record<string, unknown>;
-  const ban = (src.banner && typeof src.banner === 'object'
-    ? src.banner
     : {}) as Record<string, unknown>;
   const p = (src.pricing && typeof src.pricing === 'object'
     ? src.pricing
@@ -351,19 +306,6 @@ export function normalizeStudioSettings(input: unknown): StudioSettings {
           ? cal.showAvailabilityInModal
           : d.calendar.showAvailabilityInModal,
       timezone: sanitizeTimezone(cal.timezone, d.calendar.timezone),
-    },
-    banner: {
-      enabled:
-        typeof ban.enabled === 'boolean' ? ban.enabled : d.banner.enabled,
-      tone: sanitizeBannerTone(ban.tone, d.banner.tone),
-      title: sanitizeText(ban.title, d.banner.title, 120),
-      message: sanitizeText(ban.message, d.banner.message, 320),
-      linkLabel: sanitizeText(ban.linkLabel, d.banner.linkLabel, 48),
-      linkUrl: sanitizeBannerLinkUrl(ban.linkUrl),
-      dismissible:
-        typeof ban.dismissible === 'boolean'
-          ? ban.dismissible
-          : d.banner.dismissible,
     },
     pricing: {
       pricesConfirmed:

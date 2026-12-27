@@ -155,7 +155,7 @@ export default function PrivacyPolicyClient({
                   3. Cookies &amp; lokale Speicherung im Browser (TDDDG)
                 </h2>
                 <p className="text-on-surface-muted">
-                  Diese Website setzt keine Werbe-, Tracking- oder Analyse-Cookies ein. Wir nutzen ausschließlich technisch erforderlichen lokalen Browser-Speicher (<em>localStorage</em> / <em>sessionStorage</em> gemäß § 25 Abs. 2 Nr. 2 TDDDG), um Ihre gewählte Sprache, eine lokale Shop-Reservierungsliste, die letzte Terminübersicht sowie ggf. das Ausblenden eines Hinweis-Banners auf Ihrem eigenen Endgerät zu merken. Sie können diese Daten jederzeit über die Einstellungen Ihres Browsers löschen.
+                  Diese Website setzt keine Werbe-, Tracking- oder Analyse-Cookies ein. Wir nutzen ausschließlich technisch erforderlichen lokalen Browser-Speicher (<em>localStorage</em> gemäß § 25 Abs. 2 Nr. 2 TDDDG), um Ihre gewählte Sprache, eine lokale Shop-Reservierungsliste sowie die letzte Terminübersicht auf Ihrem eigenen Endgerät zu merken. Sie können diese Daten jederzeit über die Einstellungen Ihres Browsers löschen.
                 </p>
               </section>
 
@@ -291,7 +291,7 @@ export default function PrivacyPolicyClient({
                   3. Cookies &amp; Local Browser Storage
                 </h2>
                 <p className="text-on-surface-muted">
-                  We do not use advertising, analytics, or cross-site tracking cookies. Only technically necessary local storage is used on your device (Section 25(2) No. 2 TDDDG) to remember your chosen language, local shop reservation list, last appointment summary, and dismissed announcement banners. You may clear this at any time in your browser settings.
+                  We do not use advertising, analytics, or cross-site tracking cookies. Only technically necessary local storage is used on your device (Section 25(2) No. 2 TDDDG) to remember your chosen language, local shop reservation list, and last appointment summary. You may clear this at any time in your browser settings.
                 </p>
               </section>
 

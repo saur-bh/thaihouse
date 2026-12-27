@@ -52,7 +52,6 @@ import BookingModal, { type BookingRecord } from './BookingModal';
 import ShopReservationDrawer from './ShopReservationDrawer';
 import LightboxModal, { type LightboxPhoto } from './LightboxModal';
 import LegalModal from './LegalModal';
-import AnnouncementBanner from './AnnouncementBanner';
 
 type DurationFilter = 'all' | '30' | '60' | '90';
 
@@ -293,9 +292,6 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-warm-alabaster-cream text-on-warm-alabaster-cream">
-        {/* ADMIN-CONTROLLED ANNOUNCEMENT / OFFER BANNER */}
-        <AnnouncementBanner banner={settings.banner} />
-
         {/* TOP NAVIGATION BAR */}
         <header className="sticky top-0 z-40 bg-warm-alabaster-cream/95 backdrop-blur-sm border-b border-outline-variant">
           <div className="max-w-6xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between gap-6">

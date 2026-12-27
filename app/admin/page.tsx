@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Studio Settings · Thaihausmassage Dresden',
-  description: 'Manage WhatsApp, online booking status, banner notices, and pricing.',
+  description: 'Manage WhatsApp, online booking status, calendar, and pricing.',
   robots: {
     index: false,
     follow: false,

@@ -10,7 +10,6 @@ import {
   Download,
   ExternalLink,
   Flower2,
-  Megaphone,
   MessageCircle,
   Phone,
   RotateCcw,
@@ -22,13 +21,11 @@ import {
   normalizeStudioSettings,
   sanitizeCalendarEmbedUrl,
   sanitizeSafeUrl,
-  type BannerTone,
   type CoupleVoucherId,
   type StudioSettings,
 } from '@/lib/site-settings';
 import type { MassageService, ShopProduct } from '@/lib/data';
 import { TRANSLATIONS } from '@/lib/translations';
-import AnnouncementBanner from './AnnouncementBanner';
 
 interface AdminSettingsClientProps {
   initialSettings: StudioSettings;
@@ -113,61 +110,6 @@ export default function AdminSettingsClient({
         [key]: value,
       },
     }));
-  };
-
-  const updateBanner = <K extends keyof StudioSettings['banner']>(
-    key: K,
-    value: StudioSettings['banner'][K]
-  ) => {
-    setStatusMessage(null);
-    setSettings((prev) => ({
-      ...prev,
-      banner: {
-        ...prev.banner,
-        [key]: value,
-      },
-    }));
-  };
-
-  const applyBannerPreset = (preset: BannerTone) => {
-    setStatusMessage(null);
-    if (preset === 'offer') {
-      setSettings((prev) => ({
-        ...prev,
-        banner: {
-          ...prev.banner,
-          tone: 'offer',
-          title: 'Shop-Aktion',
-          message: 'Neue handgefertigte Kerzen, Aromaöle & Seifen im Studio erhältlich.',
-          linkLabel: 'Zum Shop',
-          linkUrl: '#shop',
-        },
-      }));
-    } else if (preset === 'holiday') {
-      setSettings((prev) => ({
-        ...prev,
-        banner: {
-          ...prev.banner,
-          tone: 'holiday',
-          title: 'Studio geschlossen',
-          message: 'Am kommenden Dienstag gönnen wir uns eine kurze Pause. Ab Mittwoch sind wir wieder für Sie da.',
-          linkLabel: '',
-          linkUrl: '',
-        },
-      }));
-    } else {
-      setSettings((prev) => ({
-        ...prev,
-        banner: {
-          ...prev.banner,
-          tone: 'notice',
-          title: 'Hinweis',
-          message: 'Bitte vereinbaren Sie Ihren Wunschtermin vorab telefonisch oder über unseren Kalender.',
-          linkLabel: 'Kontakt',
-          linkUrl: '#buchen',
-        },
-      }));
-    }
   };
 
   const safePreviewEmbedUrl = sanitizeCalendarEmbedUrl(settings.calendar.embedUrl);
@@ -280,7 +222,7 @@ export default function AdminSettingsClient({
       if (data.storageMode === 'tmp') {
         setStatusMessage({
           kind: 'error',
-          text: 'Saved in this browser and temporary server memory. Because Vercel resets temporary files, connect Upstash Redis / Vercel KV (KV_REST_API_URL & KV_REST_API_TOKEN) in Vercel Storage so every visitor on every device sees your banner and edits permanently.',
+          text: 'Saved in this browser and temporary server memory. Because Vercel resets temporary files, connect Upstash Redis / Vercel KV (KV_REST_API_URL & KV_REST_API_TOKEN) in Vercel Storage so every visitor on every device sees your edits permanently.',
         });
       } else {
         setStatusMessage({
@@ -392,153 +334,6 @@ export default function AdminSettingsClient({
               <span>{statusMessage.text}</span>
             </div>
           )}
-
-          {/* 0. FRONT-PAGE NOTIFICATION & OFFER BANNER */}
-          <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
-            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
-              <div className="flex items-center gap-3">
-                <Megaphone
-                  className="w-5 h-5 text-earthy-olive-green shrink-0"
-                  aria-hidden="true"
-                />
-                <div>
-                  <h2 className="font-headline text-2xl font-semibold text-deep-dark-olive">
-                    Front-Page Banner &amp; Offers
-                  </h2>
-                  <p className="text-xs text-on-surface-muted">
-                    Show a short announcement on your homepage for special offers, new shop items, or days closed.
-                  </p>
-                </div>
-              </div>
-
-              <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
-                <input
-                  type="checkbox"
-                  checked={settings.banner.enabled}
-                  onChange={(e) => updateBanner('enabled', e.target.checked)}
-                  className="w-4 h-4 accent-[#3F5221]"
-                />
-                <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
-                  {settings.banner.enabled ? 'Visible' : 'Hidden'}
-                </span>
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-on-surface-muted mr-1">
-                Quick templates:
-              </span>
-              <button
-                type="button"
-                onClick={() => applyBannerPreset('offer')}
-                className="px-3 h-8 rounded-full border border-outline-variant bg-warm-alabaster-cream text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
-              >
-                Shop offer
-              </button>
-              <button
-                type="button"
-                onClick={() => applyBannerPreset('holiday')}
-                className="px-3 h-8 rounded-full border border-outline-variant bg-warm-alabaster-cream text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
-              >
-                Day off / Closed
-              </button>
-              <button
-                type="button"
-                onClick={() => applyBannerPreset('notice')}
-                className="px-3 h-8 rounded-full border border-outline-variant bg-warm-alabaster-cream text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
-              >
-                General notice
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
-                <span>Style / Tone</span>
-                <select
-                  value={settings.banner.tone}
-                  onChange={(e) =>
-                    updateBanner('tone', e.target.value as BannerTone)
-                  }
-                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
-                >
-                  <option value="offer">Gold — Special offer / Shop promo</option>
-                  <option value="notice">Sage — General studio notice</option>
-                  <option value="holiday">Deep Olive — Closed / Holiday</option>
-                </select>
-              </label>
-
-              <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
-                <span>Short Headline (optional)</span>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={settings.banner.title}
-                  onChange={(e) => updateBanner('title', e.target.value)}
-                  placeholder="e.g. Shop Offer or Studio Closed"
-                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
-                />
-              </label>
-            </div>
-
-            <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
-              <span>Message</span>
-              <textarea
-                rows={2}
-                maxLength={320}
-                value={settings.banner.message}
-                onChange={(e) => updateBanner('message', e.target.value)}
-                placeholder="Write the offer, holiday dates, or notice shown on the front page..."
-                className="rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 py-2.5 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20 resize-none"
-              />
-            </label>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
-                <span>Button Label (optional)</span>
-                <input
-                  type="text"
-                  maxLength={48}
-                  value={settings.banner.linkLabel}
-                  onChange={(e) => updateBanner('linkLabel', e.target.value)}
-                  placeholder="e.g. View shop"
-                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
-                <span>Button Link (optional)</span>
-                <input
-                  type="text"
-                  maxLength={300}
-                  value={settings.banner.linkUrl}
-                  onChange={(e) => updateBanner('linkUrl', e.target.value)}
-                  placeholder="#shop, #massagen, /privacy-policy, or https://..."
-                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
-                />
-              </label>
-            </div>
-
-            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={settings.banner.dismissible}
-                onChange={(e) => updateBanner('dismissible', e.target.checked)}
-                className="w-4 h-4 accent-[#3F5221]"
-              />
-              <span className="text-sm text-deep-dark-olive">
-                Allow visitors to close this banner (a new message will automatically appear again)
-              </span>
-            </label>
-
-            {(settings.banner.title.trim() || settings.banner.message.trim()) && (
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-on-surface-muted">
-                  Live preview:
-                </span>
-                <AnnouncementBanner banner={settings.banner} preview />
-              </div>
-            )}
-          </section>
 
           {/* 1. WHATSAPP & CONTACT */}
           <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
