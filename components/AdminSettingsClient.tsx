@@ -7,7 +7,9 @@ import {
   Calendar,
   CheckCircle2,
   Download,
+  ExternalLink,
   Flower2,
+  Megaphone,
   MessageCircle,
   Phone,
   RotateCcw,
@@ -16,11 +18,15 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_STUDIO_SETTINGS,
+  sanitizeCalendarEmbedUrl,
+  sanitizeSafeUrl,
+  type BannerTone,
   type CoupleVoucherId,
   type StudioSettings,
 } from '@/lib/site-settings';
 import type { MassageService, ShopProduct } from '@/lib/data';
 import { TRANSLATIONS } from '@/lib/translations';
+import AnnouncementBanner from './AnnouncementBanner';
 
 interface AdminSettingsClientProps {
   initialSettings: StudioSettings;
@@ -75,6 +81,81 @@ export default function AdminSettingsClient({
       },
     }));
   };
+
+  const updateCalendar = <K extends keyof StudioSettings['calendar']>(
+    key: K,
+    value: StudioSettings['calendar'][K]
+  ) => {
+    setStatusMessage(null);
+    setSettings((prev) => ({
+      ...prev,
+      calendar: {
+        ...prev.calendar,
+        [key]: value,
+      },
+    }));
+  };
+
+  const updateBanner = <K extends keyof StudioSettings['banner']>(
+    key: K,
+    value: StudioSettings['banner'][K]
+  ) => {
+    setStatusMessage(null);
+    setSettings((prev) => ({
+      ...prev,
+      banner: {
+        ...prev.banner,
+        [key]: value,
+      },
+    }));
+  };
+
+  const applyBannerPreset = (preset: BannerTone) => {
+    setStatusMessage(null);
+    if (preset === 'offer') {
+      setSettings((prev) => ({
+        ...prev,
+        banner: {
+          ...prev.banner,
+          tone: 'offer',
+          title: 'Shop-Aktion',
+          message: 'Neue handgefertigte Kerzen, Aromaöle & Seifen im Studio erhältlich.',
+          linkLabel: 'Zum Shop',
+          linkUrl: '#shop',
+        },
+      }));
+    } else if (preset === 'holiday') {
+      setSettings((prev) => ({
+        ...prev,
+        banner: {
+          ...prev.banner,
+          tone: 'holiday',
+          title: 'Studio geschlossen',
+          message: 'Am kommenden Dienstag gönnen wir uns eine kurze Pause. Ab Mittwoch sind wir wieder für Sie da.',
+          linkLabel: '',
+          linkUrl: '',
+        },
+      }));
+    } else {
+      setSettings((prev) => ({
+        ...prev,
+        banner: {
+          ...prev.banner,
+          tone: 'notice',
+          title: 'Hinweis',
+          message: 'Bitte vereinbaren Sie Ihren Wunschtermin vorab telefonisch oder über unseren Kalender.',
+          linkLabel: 'Kontakt',
+          linkUrl: '#buchen',
+        },
+      }));
+    }
+  };
+
+  const safePreviewEmbedUrl = sanitizeCalendarEmbedUrl(settings.calendar.embedUrl);
+  const safeScheduleTestUrl = sanitizeSafeUrl(
+    settings.calendar.appointmentScheduleUrl,
+    ''
+  );
 
   const updateMassageOption = (
     serviceId: MassageService['id'],
@@ -268,6 +349,153 @@ export default function AdminSettingsClient({
             </div>
           )}
 
+          {/* 0. FRONT-PAGE NOTIFICATION & OFFER BANNER */}
+          <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
+            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+              <div className="flex items-center gap-3">
+                <Megaphone
+                  className="w-5 h-5 text-earthy-olive-green shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h2 className="font-headline text-2xl font-semibold text-deep-dark-olive">
+                    Front-Page Banner &amp; Offers
+                  </h2>
+                  <p className="text-xs text-on-surface-muted">
+                    Show a short announcement on your homepage for special offers, new shop items, or days closed.
+                  </p>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+                <input
+                  type="checkbox"
+                  checked={settings.banner.enabled}
+                  onChange={(e) => updateBanner('enabled', e.target.checked)}
+                  className="w-4 h-4 accent-[#3F5221]"
+                />
+                <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
+                  {settings.banner.enabled ? 'Visible' : 'Hidden'}
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-on-surface-muted mr-1">
+                Quick templates:
+              </span>
+              <button
+                type="button"
+                onClick={() => applyBannerPreset('offer')}
+                className="px-3 h-8 rounded-full border border-outline-variant bg-warm-alabaster-cream text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
+              >
+                Shop offer
+              </button>
+              <button
+                type="button"
+                onClick={() => applyBannerPreset('holiday')}
+                className="px-3 h-8 rounded-full border border-outline-variant bg-warm-alabaster-cream text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
+              >
+                Day off / Closed
+              </button>
+              <button
+                type="button"
+                onClick={() => applyBannerPreset('notice')}
+                className="px-3 h-8 rounded-full border border-outline-variant bg-warm-alabaster-cream text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors"
+              >
+                General notice
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Style / Tone</span>
+                <select
+                  value={settings.banner.tone}
+                  onChange={(e) =>
+                    updateBanner('tone', e.target.value as BannerTone)
+                  }
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                >
+                  <option value="offer">Gold — Special offer / Shop promo</option>
+                  <option value="notice">Sage — General studio notice</option>
+                  <option value="holiday">Deep Olive — Closed / Holiday</option>
+                </select>
+              </label>
+
+              <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Short Headline (optional)</span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={settings.banner.title}
+                  onChange={(e) => updateBanner('title', e.target.value)}
+                  placeholder="e.g. Shop Offer or Studio Closed"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+              <span>Message</span>
+              <textarea
+                rows={2}
+                maxLength={320}
+                value={settings.banner.message}
+                onChange={(e) => updateBanner('message', e.target.value)}
+                placeholder="Write the offer, holiday dates, or notice shown on the front page..."
+                className="rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 py-2.5 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20 resize-none"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Button Label (optional)</span>
+                <input
+                  type="text"
+                  maxLength={48}
+                  value={settings.banner.linkLabel}
+                  onChange={(e) => updateBanner('linkLabel', e.target.value)}
+                  placeholder="e.g. View shop"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Button Link (optional)</span>
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={settings.banner.linkUrl}
+                  onChange={(e) => updateBanner('linkUrl', e.target.value)}
+                  placeholder="#shop, #massagen, /privacy-policy, or https://..."
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+            </div>
+
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={settings.banner.dismissible}
+                onChange={(e) => updateBanner('dismissible', e.target.checked)}
+                className="w-4 h-4 accent-[#3F5221]"
+              />
+              <span className="text-sm text-deep-dark-olive">
+                Allow visitors to close this banner (a new message will automatically appear again)
+              </span>
+            </label>
+
+            {(settings.banner.title.trim() || settings.banner.message.trim()) && (
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-on-surface-muted">
+                  Live preview:
+                </span>
+                <AnnouncementBanner banner={settings.banner} preview />
+              </div>
+            )}
+          </section>
+
           {/* 1. WHATSAPP & CONTACT */}
           <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
             <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
@@ -383,7 +611,7 @@ export default function AdminSettingsClient({
             </div>
           </section>
 
-          {/* 2. ONLINE BOOKING */}
+          {/* 2. STUDIO GOOGLE CALENDAR */}
           <section className="rounded-xl bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
             <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
               <div className="flex items-center gap-3">
@@ -393,10 +621,10 @@ export default function AdminSettingsClient({
                 />
                 <div>
                   <h2 className="font-headline text-2xl font-semibold text-deep-dark-olive">
-                    Online Booking
+                    Studio Google Calendar
                   </h2>
                   <p className="text-xs text-on-surface-muted">
-                    When disabled, guests see a clear note that online booking is coming soon and are invited to call directly.
+                    Attach your separate studio calendar without connecting your personal Google account. Every booking invite targets this calendar directly.
                   </p>
                 </div>
               </div>
@@ -404,30 +632,166 @@ export default function AdminSettingsClient({
               <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
                 <input
                   type="checkbox"
-                  checked={settings.contact.onlineBookingEnabled}
-                  onChange={(e) =>
-                    updateContact('onlineBookingEnabled', e.target.checked)
-                  }
+                  checked={settings.calendar.enabled}
+                  onChange={(e) => updateCalendar('enabled', e.target.checked)}
                   className="w-4 h-4 accent-[#3F5221]"
                 />
                 <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
-                  {settings.contact.onlineBookingEnabled ? 'Live' : 'Pending'}
+                  {settings.calendar.enabled ? 'Active' : 'Pending'}
+                </span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Studio Calendar ID / Gmail</span>
+                <input
+                  type="text"
+                  value={settings.calendar.calendarId}
+                  onChange={(e) => updateCalendar('calendarId', e.target.value)}
+                  placeholder="thaihausemassage33@gmail.com"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+                <span className="text-xs font-normal text-on-surface-muted">
+                  Pre-invited automatically on Google Calendar links and .ics invites.
+                </span>
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Timezone</span>
+                <select
+                  value={settings.calendar.timezone}
+                  onChange={(e) => updateCalendar('timezone', e.target.value)}
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                >
+                  <option value="Europe/Berlin">Europe/Berlin (Dresden)</option>
+                  <option value="Europe/Prague">Europe/Prague</option>
+                  <option value="Asia/Bangkok">Asia/Bangkok</option>
+                  <option value="UTC">UTC</option>
+                </select>
+                <span className="text-xs font-normal text-on-surface-muted">
+                  Used for appointment timestamps in calendar links.
                 </span>
               </label>
             </div>
 
             <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
-              <span>Optional External Booking Link (Google Reserve, Treatwell, Calendly…)</span>
-              <input
-                type="url"
-                value={settings.contact.onlineBookingUrl}
-                onChange={(e) =>
-                  updateContact('onlineBookingUrl', e.target.value)
-                }
-                placeholder="Leave blank to use the built-in request modal"
-                className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
-              />
+              <span>Google Calendar Appointment Schedule URL (optional — recommended for direct slot booking)</span>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="url"
+                  value={settings.calendar.appointmentScheduleUrl}
+                  onChange={(e) =>
+                    updateCalendar('appointmentScheduleUrl', e.target.value)
+                  }
+                  placeholder="https://calendar.google.com/calendar/appointments/schedules/..."
+                  className="flex-1 h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+                {safeScheduleTestUrl && (
+                  <a
+                    href={safeScheduleTestUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 h-11 rounded-lg border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap"
+                  >
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    <span>Test link</span>
+                  </a>
+                )}
+              </div>
+              <span className="text-xs font-normal text-on-surface-muted">
+                In <strong className="font-semibold text-deep-dark-olive">{settings.calendar.calendarId || 'your studio Google account'}</strong>: open Google Calendar → Create → Appointment schedule → Share → Copy link.
+              </span>
             </label>
+
+            <div className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Public Calendar Embed URL (optional — shows busy/free slots)</span>
+                <input
+                  type="url"
+                  value={settings.calendar.embedUrl}
+                  onChange={(e) => updateCalendar('embedUrl', e.target.value)}
+                  placeholder="https://calendar.google.com/calendar/embed?src=thaihausemassage33%40gmail.com&ctz=Europe%2FBerlin"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+                <span className="text-xs font-normal text-on-surface-muted">
+                  Only <code className="text-xs">https://calendar.google.com/calendar/embed…</code> URLs are accepted for security.
+                </span>
+              </label>
+
+              {settings.calendar.embedUrl && !safePreviewEmbedUrl && (
+                <p className="text-xs font-medium text-[#7A2323]">
+                  Please paste a valid Google Calendar embed URL starting with https://calendar.google.com/calendar/embed
+                </p>
+              )}
+
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={settings.calendar.showAvailabilityInModal}
+                  onChange={(e) =>
+                    updateCalendar('showAvailabilityInModal', e.target.checked)
+                  }
+                  className="w-4 h-4 accent-[#3F5221]"
+                />
+                <span className="text-sm text-deep-dark-olive">
+                  Show availability calendar inside the booking request modal
+                </span>
+              </label>
+
+              {safePreviewEmbedUrl && (
+                <div className="rounded-lg border border-outline-variant overflow-hidden bg-warm-alabaster-cream">
+                  <div className="px-4 py-2 border-b border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface-muted">
+                    Live preview — Studio Calendar Embed
+                  </div>
+                  <iframe
+                    src={safePreviewEmbedUrl}
+                    title="Studio Google Calendar preview"
+                    sandbox="allow-scripts allow-same-origin"
+                    className="w-full h-[320px] border-0 bg-white"
+                    loading="lazy"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-outline-variant flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-title text-lg font-semibold text-deep-dark-olive">
+                    General Online Booking Override
+                  </h3>
+                  <p className="text-xs text-on-surface-muted">
+                    Optional fallback if you use another service (Treatwell, Calendly, etc.) instead of Google Calendar Appointment Schedule.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+                  <input
+                    type="checkbox"
+                    checked={settings.contact.onlineBookingEnabled}
+                    onChange={(e) =>
+                      updateContact('onlineBookingEnabled', e.target.checked)
+                    }
+                    className="w-4 h-4 accent-[#3F5221]"
+                  />
+                  <span className="text-sm font-semibold text-deep-dark-olive whitespace-nowrap">
+                    {settings.contact.onlineBookingEnabled ? 'Live' : 'Pending'}
+                  </span>
+                </label>
+              </div>
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>External Booking Link</span>
+                <input
+                  type="url"
+                  value={settings.contact.onlineBookingUrl}
+                  onChange={(e) =>
+                    updateContact('onlineBookingUrl', e.target.value)
+                  }
+                  placeholder="Leave blank to use your Studio Calendar or the built-in request modal"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+            </div>
           </section>
 
           {/* 3. PRICING */}

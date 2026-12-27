@@ -2,16 +2,28 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Calendar, CheckCircle2, MessageCircle, X } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  MessageCircle,
+  X,
+} from 'lucide-react';
 import {
   COUPLE_VOUCHER_OPTIONS,
   MASSAGE_SERVICES,
   TIME_SLOTS,
+  buildBookingIcsContent,
   buildGoogleCalendarUrl,
   type MassageService,
 } from '@/lib/data';
 import {
   buildConfiguredWhatsAppHref,
+  isBookingActive,
+  sanitizeCalendarEmbedUrl,
+  sanitizeSafeUrl,
+  type CALENDAR_COPY,
   type STATUS_COPY,
   type StudioSettings,
 } from '@/lib/site-settings';
@@ -37,6 +49,7 @@ interface BookingModalProps {
   initialServiceId: MassageService['id'];
   settings: StudioSettings;
   statusCopy: (typeof STATUS_COPY)[keyof typeof STATUS_COPY];
+  calendarCopy: (typeof CALENDAR_COPY)[keyof typeof CALENDAR_COPY];
   t: TranslationDict;
   onClose: () => void;
   onSaved: (record: BookingRecord) => void;
@@ -78,6 +91,7 @@ function BookingModalContent({
   initialServiceId,
   settings,
   statusCopy,
+  calendarCopy,
   t,
   onClose,
   onSaved,
@@ -95,6 +109,21 @@ function BookingModalContent({
   const [note, setNote] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [confirmed, setConfirmed] = useState<BookingRecord | null>(null);
+  const [showAvailability, setShowAvailability] = useState<boolean>(false);
+
+  const activeCalendarId =
+    settings.calendar.enabled && settings.calendar.calendarId
+      ? settings.calendar.calendarId
+      : '';
+  const safeScheduleUrl =
+    settings.calendar.enabled && settings.calendar.appointmentScheduleUrl
+      ? sanitizeSafeUrl(settings.calendar.appointmentScheduleUrl, '')
+      : '';
+  const safeEmbedUrl =
+    settings.calendar.enabled && settings.calendar.showAvailabilityInModal
+      ? sanitizeCalendarEmbedUrl(settings.calendar.embedUrl)
+      : '';
+  const bookingActive = isBookingActive(settings);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -156,15 +185,41 @@ function BookingModalContent({
     ? `Hallo Thaihausmassage, ich möchte gerne einen Termin anfragen:\n• ${confirmed.treatmentName} (${confirmed.durationMinutes} Min. · ${confirmed.priceEur} €)\n• Wunschtermin: ${confirmed.date} um ${confirmed.time} Uhr\n• Name: ${confirmed.customerName}\n• Kontakt: ${confirmed.contact}${confirmed.note ? `\n• Hinweis: ${confirmed.note}` : ''}`
     : '';
 
+  const calendarDetails = confirmed
+    ? `${confirmed.treatmentName} (${confirmed.durationMinutes} Min. · ${confirmed.priceEur} €)\nName: ${confirmed.customerName}\nKontakt: ${confirmed.contact}${confirmed.note ? `\nHinweis: ${confirmed.note}` : ''}`
+    : '';
+
   const calendarUrl = confirmed
     ? buildGoogleCalendarUrl({
         title: `Thaihausmassage — ${confirmed.treatmentName}`,
         date: confirmed.date,
         time: confirmed.time,
         durationMinutes: confirmed.durationMinutes,
-        details: `${confirmed.treatmentName} (${confirmed.durationMinutes} Min. · ${confirmed.priceEur} €)\nName: ${confirmed.customerName}\nKontakt: ${confirmed.contact}${confirmed.note ? `\nHinweis: ${confirmed.note}` : ''}`,
+        details: calendarDetails,
+        calendarId: activeCalendarId || undefined,
+        timezone: settings.calendar.timezone,
       })
     : '';
+
+  const handleDownloadIcs = () => {
+    if (!confirmed) return;
+    const ics = buildBookingIcsContent({
+      uid: confirmed.id,
+      title: `Thaihausmassage — ${confirmed.treatmentName}`,
+      date: confirmed.date,
+      time: confirmed.time,
+      durationMinutes: confirmed.durationMinutes,
+      details: calendarDetails,
+      calendarId: activeCalendarId || undefined,
+    });
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `thaihausmassage-${confirmed.date}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <motion.div
@@ -241,6 +296,26 @@ function BookingModalContent({
               <span>{t.modal.addCalendarBtn}</span>
             </a>
           </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleDownloadIcs}
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-full border border-outline-variant text-xs font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>{calendarCopy.downloadIcsBtn}</span>
+            </button>
+            {activeCalendarId && (
+              <p className="text-xs text-on-surface-muted text-center">
+                {calendarCopy.invitedCalendarNote}{' '}
+                <span className="font-semibold text-deep-dark-olive">
+                  {activeCalendarId}
+                </span>
+              </p>
+            )}
+          </div>
+
           {!settings.contact.whatsappEnabled && (
             <p className="text-xs text-center text-on-surface-muted">
               {statusCopy.whatsappPending}
@@ -257,10 +332,51 @@ function BookingModalContent({
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="pt-6 flex flex-col gap-5">
-          {!settings.contact.onlineBookingEnabled && (
+          {!bookingActive && (
             <p className="rounded-lg bg-gold-tint border border-muted-antique-gold px-4 py-2.5 text-xs text-on-muted-antique-gold">
               {statusCopy.bookingPendingNote}
             </p>
+          )}
+
+          {safeScheduleUrl && (
+            <a
+              href={safeScheduleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-11 rounded-full border border-earthy-olive-green bg-soft-olive-sage/40 text-deep-dark-olive hover:bg-soft-olive-sage transition-colors text-sm font-semibold inline-flex items-center justify-center gap-2"
+            >
+              <Calendar className="w-4 h-4 shrink-0" />
+              <span>{calendarCopy.openScheduleBtn}</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            </a>
+          )}
+
+          {safeEmbedUrl && (
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAvailability((v) => !v)}
+                className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-earthy-olive-green hover:underline underline-offset-4"
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {showAvailability
+                    ? calendarCopy.availabilityToggleHide
+                    : calendarCopy.availabilityToggleShow}
+                </span>
+              </button>
+              {showAvailability && (
+                <div className="rounded-lg border border-outline-variant overflow-hidden bg-white">
+                  <iframe
+                    src={safeEmbedUrl}
+                    title={calendarCopy.availabilityTitle}
+                    sandbox="allow-scripts allow-same-origin"
+                    className="w-full h-[260px] border-0"
+                    loading="lazy"
+                  />
+                </div>
+              )}
+            </div>
           )}
           <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-container-low border border-outline-variant">
             <button
@@ -436,6 +552,7 @@ export default function BookingModal({
   initialServiceId,
   settings,
   statusCopy,
+  calendarCopy,
   t,
   onClose,
   onSaved,
@@ -460,6 +577,7 @@ export default function BookingModal({
             initialServiceId={initialServiceId}
             settings={settings}
             statusCopy={statusCopy}
+            calendarCopy={calendarCopy}
             t={t}
             onClose={onClose}
             onSaved={onSaved}

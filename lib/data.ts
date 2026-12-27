@@ -205,6 +205,8 @@ export function buildGoogleCalendarUrl(params: {
   time: string;
   durationMinutes: number;
   details: string;
+  calendarId?: string;
+  timezone?: string;
 }): string {
   const [year, month, day] = params.date.split('-').map(Number);
   const [hour, minute] = params.time.split(':').map(Number);
@@ -229,5 +231,68 @@ export function buildGoogleCalendarUrl(params: {
     'location',
     `${STUDIO_CONTACT.street}, ${STUDIO_CONTACT.city}`
   );
+  if (params.timezone) {
+    url.searchParams.set('ctz', params.timezone);
+  }
+  if (params.calendarId && params.calendarId.includes('@')) {
+    url.searchParams.set('add', params.calendarId);
+  }
   return url.toString();
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+export function buildBookingIcsContent(params: {
+  uid: string;
+  title: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+  details: string;
+  calendarId?: string;
+}): string {
+  const [year, month, day] = params.date.split('-').map(Number);
+  const [hour, minute] = params.time.split(':').map(Number);
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
+      d.getDate()
+    ).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(
+      d.getMinutes()
+    ).padStart(2, '0')}00`;
+  const start = new Date(year || 2026, (month || 1) - 1, day || 1, hour || 10, minute || 0);
+  const end = new Date(start.getTime() + params.durationMinutes * 60 * 1000);
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
+  const safeCalId =
+    params.calendarId && /^[a-zA-Z0-9._%+\-@]+$/.test(params.calendarId) && params.calendarId.includes('@')
+      ? params.calendarId
+      : '';
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Thaihausmassage Dresden//Booking//DE',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${escapeIcsText(params.uid)}@thaihausmassage-dresden.local`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(end)}`,
+    `SUMMARY:${escapeIcsText(params.title)}`,
+    `DESCRIPTION:${escapeIcsText(params.details)}`,
+    `LOCATION:${escapeIcsText(`${STUDIO_CONTACT.street}, ${STUDIO_CONTACT.city}`)}`,
+  ];
+  if (safeCalId) {
+    lines.push(`ATTENDEE;CN=Thaihausmassage Dresden;RSVP=TRUE:mailto:${safeCalId}`);
+  }
+  lines.push('END:VEVENT', 'END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
 }

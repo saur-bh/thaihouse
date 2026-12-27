@@ -11,6 +11,23 @@
     "instagramUrl": "https://instagram.com",
     "mapsUrl": "https://maps.google.com/?q=B%C3%BCrgerstra%C3%9Fe+33,+01127+Dresden"
   },
+  "calendar": {
+    "enabled": true,
+    "calendarId": "thaihausemassage33@gmail.com",
+    "appointmentScheduleUrl": "",
+    "embedUrl": "",
+    "showAvailabilityInModal": false,
+    "timezone": "Europe/Berlin"
+  },
+  "banner": {
+    "enabled": false,
+    "tone": "offer",
+    "title": "",
+    "message": "",
+    "linkLabel": "",
+    "linkUrl": "",
+    "dismissible": true
+  },
   "pricing": {
     "pricesConfirmed": false,
     "massages": {

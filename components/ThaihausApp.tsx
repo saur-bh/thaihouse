@@ -36,9 +36,12 @@ import {
   type ShopProduct,
 } from '@/lib/data';
 import {
+  CALENDAR_COPY,
   PET_SHOWCASE_COPY,
   STATUS_COPY,
   buildConfiguredWhatsAppHref,
+  getEffectiveBookingUrl,
+  isBookingActive,
   type StudioSettings,
 } from '@/lib/site-settings';
 import { TRANSLATIONS } from '@/lib/translations';
@@ -46,6 +49,7 @@ import BookingModal, { type BookingRecord } from './BookingModal';
 import ShopReservationDrawer from './ShopReservationDrawer';
 import LightboxModal, { type LightboxPhoto } from './LightboxModal';
 import LegalModal from './LegalModal';
+import AnnouncementBanner from './AnnouncementBanner';
 
 type DurationFilter = 'all' | '30' | '60' | '90';
 
@@ -85,7 +89,10 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
 
   const t = TRANSLATIONS[lang];
   const statusCopy = STATUS_COPY[lang];
+  const calendarCopy = CALENDAR_COPY[lang];
   const petCopy = PET_SHOWCASE_COPY[lang];
+  const effectiveBookingUrl = getEffectiveBookingUrl(settings);
+  const bookingActive = isBookingActive(settings);
 
   // Hydrate saved preferences and browser-local reservation data after mount.
   useEffect(() => {
@@ -256,6 +263,9 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-warm-alabaster-cream text-on-warm-alabaster-cream">
+        {/* ADMIN-CONTROLLED ANNOUNCEMENT / OFFER BANNER */}
+        <AnnouncementBanner banner={settings.banner} />
+
         {/* TOP NAVIGATION BAR */}
         <header className="sticky top-0 z-40 bg-warm-alabaster-cream/95 backdrop-blur-sm border-b border-outline-variant">
           <div className="max-w-6xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between gap-6">
@@ -323,10 +333,9 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                 })}
               </div>
 
-              {settings.contact.onlineBookingEnabled &&
-              settings.contact.onlineBookingUrl ? (
+              {effectiveBookingUrl ? (
                 <a
-                  href={settings.contact.onlineBookingUrl}
+                  href={effectiveBookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors duration-150 font-label text-sm font-semibold whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-earthy-olive-green focus-visible:ring-offset-2"
@@ -339,9 +348,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                   onClick={() => openBooking('single', 'thaimassage')}
                   className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors duration-150 font-label text-sm font-semibold whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-earthy-olive-green focus-visible:ring-offset-2"
                 >
-                  {settings.contact.onlineBookingEnabled
-                    ? t.nav.book
-                    : statusCopy.bookingPendingCta}
+                  {bookingActive ? t.nav.book : statusCopy.bookingPendingCta}
                 </button>
               )}
 
@@ -431,10 +438,9 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
 
                 {/* Quick Action CTAs */}
                 <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                  {settings.contact.onlineBookingEnabled &&
-                  settings.contact.onlineBookingUrl ? (
+                  {effectiveBookingUrl ? (
                     <a
-                      href={settings.contact.onlineBookingUrl}
+                      href={effectiveBookingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors duration-150 whitespace-nowrap font-label text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-earthy-olive-green focus-visible:ring-offset-2"
@@ -450,7 +456,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     >
                       <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>
-                        {settings.contact.onlineBookingEnabled
+                        {bookingActive
                           ? t.hero.ctaPrimary
                           : statusCopy.bookingPendingCta}
                       </span>
@@ -1057,16 +1063,15 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                       {t.booking.title}
                     </h2>
                     <p className="font-body text-[15px] leading-[24px] text-on-surface-muted">
-                      {settings.contact.onlineBookingEnabled
+                      {bookingActive
                         ? t.booking.subtitle
                         : statusCopy.bookingPendingNote}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3.5">
-                    {settings.contact.onlineBookingEnabled &&
-                    settings.contact.onlineBookingUrl ? (
+                    {effectiveBookingUrl ? (
                       <a
-                        href={settings.contact.onlineBookingUrl}
+                        href={effectiveBookingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-6 h-12 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors duration-150 font-label text-sm font-semibold whitespace-nowrap"
@@ -1082,7 +1087,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                       >
                         <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>
-                          {settings.contact.onlineBookingEnabled
+                          {bookingActive
                             ? t.booking.ctaGoogle
                             : statusCopy.bookingPendingCta}
                         </span>
@@ -1235,13 +1240,12 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                   {t.footer.imprint}
                 </button>
                 <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setLegalKind('privacy')}
+                <Link
+                  href="/privacy-policy"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
                   {t.footer.privacy}
-                </button>
+                </Link>
                 <span aria-hidden="true">·</span>
                 <Link
                   href="/admin"
@@ -1264,6 +1268,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
           initialServiceId={bookingServiceId}
           settings={settings}
           statusCopy={statusCopy}
+          calendarCopy={calendarCopy}
           t={t}
           onClose={() => setBookingOpen(false)}
           onSaved={handleBookingSaved}

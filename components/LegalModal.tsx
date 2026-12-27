@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import type { TranslationDict } from '@/lib/translations';
 import type { STATUS_COPY, StudioSettings } from '@/lib/site-settings';
 
@@ -80,9 +81,24 @@ export default function LegalModal({
               </button>
             </div>
             <div className="pt-5 flex flex-col gap-3 text-sm leading-relaxed text-on-surface-muted">
+              {kind === 'imprint' && (
+                <p className="font-semibold text-deep-dark-olive">
+                  Thai Hause Massage · Inh. Ladda Sinpichai · E-Mail: info@linlada-thai-massage.de
+                </p>
+              )}
               {body.map((line, i) => (
                 <p key={i}>{line}</p>
               ))}
+              {kind === 'privacy' && (
+                <Link
+                  href="/privacy-policy"
+                  onClick={onClose}
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-earthy-olive-green hover:underline underline-offset-4 w-fit"
+                >
+                  <span>Datenschutzerklärung / Privacy Policy (DSGVO)</span>
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              )}
             </div>
             <div className="pt-6 flex justify-end">
               <button

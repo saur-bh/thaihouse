@@ -10,6 +10,27 @@ export interface PriceOptionSetting {
   priceEur: number;
 }
 
+export interface StudioCalendarSettings {
+  enabled: boolean;
+  calendarId: string;
+  appointmentScheduleUrl: string;
+  embedUrl: string;
+  showAvailabilityInModal: boolean;
+  timezone: string;
+}
+
+export type BannerTone = 'offer' | 'notice' | 'holiday';
+
+export interface StudioBannerSettings {
+  enabled: boolean;
+  tone: BannerTone;
+  title: string;
+  message: string;
+  linkLabel: string;
+  linkUrl: string;
+  dismissible: boolean;
+}
+
 export interface StudioSettings {
   contact: {
     phoneDisplay: string;
@@ -23,6 +44,8 @@ export interface StudioSettings {
     instagramUrl: string;
     mapsUrl: string;
   };
+  calendar: StudioCalendarSettings;
+  banner: StudioBannerSettings;
   pricing: {
     pricesConfirmed: boolean;
     massages: Record<MassageService['id'], PriceOptionSetting[]>;
@@ -44,6 +67,23 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
     instagramHandle: '@thaihausmassage.dresden',
     instagramUrl: 'https://instagram.com',
     mapsUrl: 'https://maps.google.com/?q=B%C3%BCrgerstra%C3%9Fe+33,+01127+Dresden',
+  },
+  calendar: {
+    enabled: true,
+    calendarId: 'thaihausemassage33@gmail.com',
+    appointmentScheduleUrl: '',
+    embedUrl: '',
+    showAvailabilityInModal: false,
+    timezone: 'Europe/Berlin',
+  },
+  banner: {
+    enabled: false,
+    tone: 'offer',
+    title: '',
+    message: '',
+    linkLabel: '',
+    linkUrl: '',
+    dismissible: true,
   },
   pricing: {
     pricesConfirmed: false,
@@ -134,6 +174,63 @@ export function sanitizeSafeUrl(value: unknown, fallback: string): string {
   }
 }
 
+export function sanitizeCalendarId(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.trim().slice(0, 200).replace(/[^a-zA-Z0-9._%+\-@]/g, '');
+  return cleaned.includes('@') ? cleaned : '';
+}
+
+export function sanitizeCalendarEmbedUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.hostname === 'calendar.google.com' &&
+      parsed.pathname.startsWith('/calendar/embed')
+    ) {
+      return parsed.toString();
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+export function sanitizeTimezone(value: unknown, fallback = 'Europe/Berlin'): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  if (!trimmed) return fallback;
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: trimmed });
+    return trimmed;
+  } catch {
+    return fallback;
+  }
+}
+
+export function sanitizeBannerTone(value: unknown, fallback: BannerTone = 'offer'): BannerTone {
+  if (value === 'offer' || value === 'notice' || value === 'holiday') {
+    return value;
+  }
+  return fallback;
+}
+
+export function sanitizeBannerLinkUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim().slice(0, 300);
+  if (!trimmed) return '';
+  if (/^#[a-zA-Z0-9\-_]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  return sanitizeSafeUrl(trimmed, '');
+}
+
 export function sanitizePhoneHref(phoneDisplay: string, fallback: string): string {
   const cleaned = phoneDisplay.replace(/[^\d+]/g, '');
   if (!cleaned) return fallback;
@@ -156,6 +253,12 @@ export function normalizeStudioSettings(input: unknown): StudioSettings {
   const src = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const c = (src.contact && typeof src.contact === 'object'
     ? src.contact
+    : {}) as Record<string, unknown>;
+  const cal = (src.calendar && typeof src.calendar === 'object'
+    ? src.calendar
+    : {}) as Record<string, unknown>;
+  const ban = (src.banner && typeof src.banner === 'object'
+    ? src.banner
     : {}) as Record<string, unknown>;
   const p = (src.pricing && typeof src.pricing === 'object'
     ? src.pricing
@@ -232,6 +335,36 @@ export function normalizeStudioSettings(input: unknown): StudioSettings {
       mapsUrl:
         sanitizeSafeUrl(c.mapsUrl, d.contact.mapsUrl) || d.contact.mapsUrl,
     },
+    calendar: {
+      enabled:
+        typeof cal.enabled === 'boolean' ? cal.enabled : d.calendar.enabled,
+      calendarId: sanitizeCalendarId(cal.calendarId),
+      appointmentScheduleUrl: sanitizeSafeUrl(
+        typeof cal.appointmentScheduleUrl === 'string'
+          ? cal.appointmentScheduleUrl
+          : '',
+        ''
+      ),
+      embedUrl: sanitizeCalendarEmbedUrl(cal.embedUrl),
+      showAvailabilityInModal:
+        typeof cal.showAvailabilityInModal === 'boolean'
+          ? cal.showAvailabilityInModal
+          : d.calendar.showAvailabilityInModal,
+      timezone: sanitizeTimezone(cal.timezone, d.calendar.timezone),
+    },
+    banner: {
+      enabled:
+        typeof ban.enabled === 'boolean' ? ban.enabled : d.banner.enabled,
+      tone: sanitizeBannerTone(ban.tone, d.banner.tone),
+      title: sanitizeText(ban.title, d.banner.title, 120),
+      message: sanitizeText(ban.message, d.banner.message, 320),
+      linkLabel: sanitizeText(ban.linkLabel, d.banner.linkLabel, 48),
+      linkUrl: sanitizeBannerLinkUrl(ban.linkUrl),
+      dismissible:
+        typeof ban.dismissible === 'boolean'
+          ? ban.dismissible
+          : d.banner.dismissible,
+    },
     pricing: {
       pricesConfirmed:
         typeof p.pricesConfirmed === 'boolean'
@@ -248,6 +381,20 @@ export function normalizeStudioSettings(input: unknown): StudioSettings {
   };
 }
 
+export function getEffectiveBookingUrl(settings: StudioSettings): string {
+  if (settings.calendar.enabled && settings.calendar.appointmentScheduleUrl) {
+    return settings.calendar.appointmentScheduleUrl;
+  }
+  if (settings.contact.onlineBookingEnabled && settings.contact.onlineBookingUrl) {
+    return settings.contact.onlineBookingUrl;
+  }
+  return '';
+}
+
+export function isBookingActive(settings: StudioSettings): boolean {
+  return Boolean(settings.contact.onlineBookingEnabled || settings.calendar.enabled);
+}
+
 export function buildConfiguredWhatsAppHref(
   settings: StudioSettings,
   message: string
@@ -255,6 +402,41 @@ export function buildConfiguredWhatsAppHref(
   const num = settings.contact.whatsappNumber.replace(/[^\d]/g, '');
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
+
+export const CALENDAR_COPY = {
+  de: {
+    openScheduleBtn: 'Direkt im Studio-Kalender buchen',
+    downloadIcsBtn: 'Termin (.ics)',
+    invitedCalendarNote: 'Kalender-Einladung richtet sich an:',
+    availabilityToggleShow: 'Freie Zeiten im Kalender ansehen',
+    availabilityToggleHide: 'Kalenderansicht ausblenden',
+    availabilityTitle: 'Studio-Kalender Verfügbarkeit',
+  },
+  en: {
+    openScheduleBtn: 'Book directly in studio calendar',
+    downloadIcsBtn: 'Download .ics',
+    invitedCalendarNote: 'Calendar invite targets:',
+    availabilityToggleShow: 'View availability calendar',
+    availabilityToggleHide: 'Hide availability calendar',
+    availabilityTitle: 'Studio calendar availability',
+  },
+  th: {
+    openScheduleBtn: 'จองผ่านปฏิทินของสตูดิโอโดยตรง',
+    downloadIcsBtn: 'ดาวน์โหลด (.ics)',
+    invitedCalendarNote: 'คำเชิญปฏิทินส่งไปที่:',
+    availabilityToggleShow: 'ดูเวลาว่างในปฏิทิน',
+    availabilityToggleHide: 'ซ่อนปฏิทินเวลาว่าง',
+    availabilityTitle: 'ปฏิทินเวลาว่างของสตูดิโอ',
+  },
+  cs: {
+    openScheduleBtn: 'Rezervovat přímo v kalendáři studia',
+    downloadIcsBtn: 'Stáhnout (.ics)',
+    invitedCalendarNote: 'Pozvánka v kalendáři směřuje na:',
+    availabilityToggleShow: 'Zobrazit dostupnost v kalendáři',
+    availabilityToggleHide: 'Skrýt kalendář dostupnosti',
+    availabilityTitle: 'Dostupnost v kalendáři studia',
+  },
+} as const;
 
 export const STATUS_COPY = {
   de: {
