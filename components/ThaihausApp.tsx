@@ -43,6 +43,7 @@ import {
   buildConfiguredWhatsAppHref,
   getEffectiveBookingUrl,
   isBookingActive,
+  normalizeStudioSettings,
   type StudioSettings,
 } from '@/lib/site-settings';
 import { LOCAL_AREA_COPY } from '@/lib/seo';
@@ -59,6 +60,7 @@ const LANGS: Lang[] = ['de', 'en', 'th', 'cs'];
 const STORAGE_LANG = 'thaihaus_lang';
 const STORAGE_CART = 'thaihaus_shop_cart';
 const STORAGE_BOOKING = 'thaihaus_last_booking';
+const STORAGE_SETTINGS_CACHE = 'thaihaus_studio_settings_cache';
 
 const EMPTY_CART: Record<ShopProduct['id'], number> = {
   'candle-lemongrass': 0,
@@ -72,7 +74,7 @@ interface ThaihausAppProps {
 }
 
 export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
-  const settings = initialSettings;
+  const [settings, setSettings] = useState<StudioSettings>(initialSettings);
   const [lang, setLang] = useState<Lang>('de');
   const [filter, setFilter] = useState<DurationFilter>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -121,12 +123,37 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
         if (savedBooking) {
           setLastBooking(JSON.parse(savedBooking) as BookingRecord);
         }
+        const cachedRaw = window.localStorage.getItem(STORAGE_SETTINGS_CACHE);
+        if (cachedRaw) {
+          const cached = normalizeStudioSettings(JSON.parse(cachedRaw));
+          if (Date.parse(cached.updatedAt) > Date.parse(initialSettings.updatedAt)) {
+            setSettings(cached);
+          }
+        }
       } catch {
         // Ignore storage access errors in restricted browsers.
       }
     }, 0);
-    return () => window.clearTimeout(id);
-  }, []);
+
+    let cancelled = false;
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { settings?: StudioSettings } | null) => {
+        if (cancelled || !data?.settings) return;
+        const fresh = normalizeStudioSettings(data.settings);
+        setSettings((prev) =>
+          Date.parse(fresh.updatedAt) >= Date.parse(prev.updatedAt) ? fresh : prev
+        );
+      })
+      .catch(() => {
+        // Keep current settings if network request fails.
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
+  }, [initialSettings.updatedAt]);
 
   useEffect(() => {
     document.documentElement.lang = lang;

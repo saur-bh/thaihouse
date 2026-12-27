@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_STUDIO_SETTINGS,
+  normalizeStudioSettings,
   sanitizeCalendarEmbedUrl,
   sanitizeSafeUrl,
   type BannerTone,
@@ -69,6 +70,22 @@ export default function AdminSettingsClient({
   } | null>(null);
 
   const tEn = TRANSLATIONS.en;
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try {
+        const cachedRaw = window.localStorage.getItem(STORAGE_SETTINGS_CACHE);
+        if (!cachedRaw) return;
+        const cached = normalizeStudioSettings(JSON.parse(cachedRaw));
+        if (Date.parse(cached.updatedAt) > Date.parse(initialSettings.updatedAt)) {
+          setSettings(cached);
+        }
+      } catch {
+        // Ignore storage restrictions.
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [initialSettings.updatedAt]);
 
   const updateContact = <K extends keyof StudioSettings['contact']>(
     key: K,
@@ -233,7 +250,11 @@ export default function AdminSettingsClient({
         body: JSON.stringify({ settings }),
       });
       const rawText = await res.text();
-      let data: { settings?: StudioSettings; error?: string } = {};
+      let data: {
+        settings?: StudioSettings;
+        storageMode?: 'kv' | 'file' | 'tmp';
+        error?: string;
+      } = {};
       try {
         data = JSON.parse(rawText);
       } catch {
@@ -256,10 +277,17 @@ export default function AdminSettingsClient({
         // Ignore storage restrictions.
       }
       router.refresh();
-      setStatusMessage({
-        kind: 'success',
-        text: 'Settings saved. Your public website now reflects these values.',
-      });
+      if (data.storageMode === 'tmp') {
+        setStatusMessage({
+          kind: 'error',
+          text: 'Saved in this browser and temporary server memory. Because Vercel resets temporary files, connect Upstash Redis / Vercel KV (KV_REST_API_URL & KV_REST_API_TOKEN) in Vercel Storage so every visitor on every device sees your banner and edits permanently.',
+        });
+      } else {
+        setStatusMessage({
+          kind: 'success',
+          text: 'Settings saved permanently. Your public website now reflects these values.',
+        });
+      }
     } catch (err) {
       try {
         window.localStorage.setItem(

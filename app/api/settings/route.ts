@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizeStudioSettings } from '@/lib/site-settings';
-import { readStudioSettings, writeStudioSettings } from '@/lib/site-settings-server';
+import {
+  readStudioSettingsWithMeta,
+  writeStudioSettingsWithMeta,
+} from '@/lib/site-settings-server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const settings = await readStudioSettings();
+  const { settings, storageMode } = await readStudioSettingsWithMeta();
   return NextResponse.json(
-    { settings },
+    { settings, storageMode },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
@@ -29,9 +32,11 @@ export async function PUT(req: NextRequest) {
         ? (body as { settings: unknown }).settings
         : body;
     const normalized = normalizeStudioSettings(candidate);
-    const saved = await writeStudioSettings(normalized);
+    const { settings: saved, storageMode } = await writeStudioSettingsWithMeta(
+      normalized
+    );
     return NextResponse.json(
-      { settings: saved, saved: true },
+      { settings: saved, saved: true, storageMode },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
