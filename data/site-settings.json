@@ -1,14 +1,14 @@
 {
   "contact": {
     "phoneDisplay": "0351 / 27806674",
-    "phoneHref": "tel:+4935127806674",
+    "phoneHref": "tel:035127806674",
     "whatsappDisplay": "0176 / 46195584",
     "whatsappNumber": "4917646195584",
     "whatsappEnabled": false,
     "onlineBookingEnabled": false,
     "onlineBookingUrl": "",
     "instagramHandle": "@thaihausmassage.dresden",
-    "instagramUrl": "https://instagram.com",
+    "instagramUrl": "https://instagram.com/",
     "mapsUrl": "https://maps.google.com/?q=B%C3%BCrgerstra%C3%9Fe+33,+01127+Dresden"
   },
   "calendar": {
@@ -32,33 +32,75 @@
     "pricesConfirmed": false,
     "massages": {
       "thaimassage": [
-        { "minutes": 60, "priceEur": 59 },
-        { "minutes": 90, "priceEur": 79 }
+        {
+          "minutes": 60,
+          "priceEur": 59
+        },
+        {
+          "minutes": 90,
+          "priceEur": 79
+        }
       ],
       "thai-oil": [
-        { "minutes": 60, "priceEur": 55 },
-        { "minutes": 90, "priceEur": 75 }
+        {
+          "minutes": 60,
+          "priceEur": 55
+        },
+        {
+          "minutes": 90,
+          "priceEur": 75
+        }
       ],
       "oil": [
-        { "minutes": 60, "priceEur": 55 },
-        { "minutes": 90, "priceEur": 75 }
+        {
+          "minutes": 60,
+          "priceEur": 55
+        },
+        {
+          "minutes": 90,
+          "priceEur": 75
+        }
       ],
       "sport": [
-        { "minutes": 60, "priceEur": 59 },
-        { "minutes": 90, "priceEur": 79 }
+        {
+          "minutes": 60,
+          "priceEur": 59
+        },
+        {
+          "minutes": 90,
+          "priceEur": 79
+        }
       ],
       "neck-back": [
-        { "minutes": 30, "priceEur": 35 },
-        { "minutes": 60, "priceEur": 55 }
+        {
+          "minutes": 30,
+          "priceEur": 35
+        },
+        {
+          "minutes": 60,
+          "priceEur": 55
+        }
       ],
       "face-head": [
-        { "minutes": 30, "priceEur": 35 }
+        {
+          "minutes": 30,
+          "priceEur": 35
+        }
       ]
     },
     "coupleVouchers": {
-      "couple-neck-30": { "minutes": 30, "priceEur": 70 },
-      "couple-oil-60": { "minutes": 60, "priceEur": 110 },
-      "couple-oil-90": { "minutes": 90, "priceEur": 150 }
+      "couple-neck-30": {
+        "minutes": 30,
+        "priceEur": 70
+      },
+      "couple-oil-60": {
+        "minutes": 60,
+        "priceEur": 110
+      },
+      "couple-oil-90": {
+        "minutes": 90,
+        "priceEur": 150
+      }
     },
     "shopProducts": {
       "candle-lemongrass": 18,
@@ -67,5 +109,5 @@
       "jewelry-thai": 0
     }
   },
-  "updatedAt": "2026-12-25T00:00:00.000Z"
+  "updatedAt": "2026-12-27T13:56:40.116Z"
 }

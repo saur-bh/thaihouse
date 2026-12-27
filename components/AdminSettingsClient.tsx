@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Calendar,
@@ -59,6 +60,7 @@ const STORAGE_SETTINGS_CACHE = 'thaihaus_studio_settings_cache';
 export default function AdminSettingsClient({
   initialSettings,
 }: AdminSettingsClientProps) {
+  const router = useRouter();
   const [settings, setSettings] = useState<StudioSettings>(initialSettings);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -227,9 +229,20 @@ export default function AdminSettingsClient({
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify({ settings }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: { settings?: StudioSettings; error?: string } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          res.ok
+            ? 'Unexpected response from server.'
+            : 'Server was restarting — please click Save again in a moment.'
+        );
+      }
       if (!res.ok || !data.settings) {
         throw new Error(data.error || 'Failed to save settings.');
       }
@@ -242,11 +255,12 @@ export default function AdminSettingsClient({
       } catch {
         // Ignore storage restrictions.
       }
+      router.refresh();
       setStatusMessage({
         kind: 'success',
         text: 'Settings saved. Your public website now reflects these values.',
       });
-    } catch {
+    } catch (err) {
       try {
         window.localStorage.setItem(
           STORAGE_SETTINGS_CACHE,
@@ -255,9 +269,11 @@ export default function AdminSettingsClient({
       } catch {
         // ignore
       }
+      const detail =
+        err instanceof Error && err.message ? ` (${err.message})` : '';
       setStatusMessage({
         kind: 'error',
-        text: 'Could not save to the server file right now. Changes were cached in this browser — you can also export the JSON below.',
+        text: `Could not save right now${detail}. Changes were cached in this browser — you can also export the JSON below.`,
       });
     } finally {
       setSaving(false);

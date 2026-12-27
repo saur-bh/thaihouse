@@ -14,6 +14,7 @@ import {
   Flower2,
   Gift,
   HandHeart,
+  MapPin,
   Maximize2,
   Menu,
   MessageCircle,
@@ -44,6 +45,7 @@ import {
   isBookingActive,
   type StudioSettings,
 } from '@/lib/site-settings';
+import { LOCAL_AREA_COPY } from '@/lib/seo';
 import { TRANSLATIONS } from '@/lib/translations';
 import BookingModal, { type BookingRecord } from './BookingModal';
 import ShopReservationDrawer from './ShopReservationDrawer';
@@ -91,6 +93,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
   const statusCopy = STATUS_COPY[lang];
   const calendarCopy = CALENDAR_COPY[lang];
   const petCopy = PET_SHOWCASE_COPY[lang];
+  const localAreaCopy = LOCAL_AREA_COPY[lang];
   const effectiveBookingUrl = getEffectiveBookingUrl(settings);
   const bookingActive = isBookingActive(settings);
 
@@ -1163,6 +1166,21 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                       />
                     </a>
                   </div>
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-warm-alabaster-cream border border-outline-variant px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+                <div className="inline-flex items-center gap-2 text-earthy-olive-green shrink-0">
+                  <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="font-label text-xs font-semibold uppercase tracking-wider">
+                    {localAreaCopy.heading}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 text-sm leading-relaxed">
+                  <p className="text-deep-dark-olive">{localAreaCopy.neighborhoods}</p>
+                  <p className="text-xs text-on-surface-muted tabular-nums">
+                    {localAreaCopy.transit}
+                  </p>
                 </div>
               </div>
             </div>

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Cormorant_Garamond, Lato } from 'next/font/google';
+import { HERO_IMAGE } from '@/lib/data';
+import { resolveSiteUrl } from '@/lib/seo';
 import './globals.css';
 
 const cormorantGaramond = Cormorant_Garamond({
@@ -17,22 +19,75 @@ const lato = Lato({
   display: 'swap',
 });
 
+const siteUrl = resolveSiteUrl();
+const pageTitle = 'Thaihausmassage Dresden-Pieschen – Thai-Massage & Ölmassage';
+const pageDescription =
+  'Authentische Thai-Massage & warme Ölmassage in Dresden-Pieschen (Bürgerstraße 33). Nahe Mickten, Neustadt & Rathaus Pieschen. Termin anfragen!';
+
 export const metadata: Metadata = {
-  title: 'Thaihausmassage Dresden — Ruhe & echte Entspannung',
-  description:
-    'Authentische Thai-Massage, warme Ölmassagen und wohltuende Entspannung in Dresden-Pieschen (Bürgerstraße 33).',
+  metadataBase: new URL(siteUrl),
+  title: pageTitle,
+  description: pageDescription,
+  keywords: [
+    'Thai Massage Dresden Pieschen',
+    'Traditionelle Thaimassage Bürgerstraße Dresden',
+    'Thaimassage Dresden 01127',
+    'Thai Massage Dresden Mickten',
+    'Thai Massage Dresden Neustadt',
+    'Thai Massage Dresden Trachenberge',
+    'Thai Massage Dresden Kaditz',
+    'Massage Leipziger Straße Dresden',
+    'Massage Oschatzer Straße Rathaus Pieschen',
+    'Aromaölmassage Dresden Pieschen',
+    'Warme Ölmassage Dresden',
+    'Rücken und Nackenmassage Dresden Pieschen',
+    'Paarmassage Dresden Pieschen',
+    'Thaimassage Gutschein Dresden',
+    'Seriöse Thaimassage ohne Erotik Dresden',
+    'Thai Hause Massage Dresden',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1,
+    },
+  },
   openGraph: {
-    title: 'Thaihausmassage Dresden — Ruhe & echte Entspannung',
-    description:
-      'Authentische Thai-Massage, warme Ölmassagen und wohltuende Entspannung in Dresden-Pieschen (Bürgerstraße 33).',
+    title: pageTitle,
+    description: pageDescription,
     type: 'website',
+    url: '/',
+    siteName: 'Thaihausmassage Dresden',
     locale: 'de_DE',
+    alternateLocale: ['en_US', 'th_TH', 'cs_CZ'],
+    images: [
+      {
+        url: HERO_IMAGE,
+        width: 1200,
+        height: 900,
+        alt: 'Thaihausmassage Dresden-Pieschen — ruhiges Massagestudio in der Bürgerstraße 33',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Thaihausmassage Dresden — Ruhe & echte Entspannung',
-    description:
-      'Authentische Thai-Massage, warme Ölmassagen und wohltuende Entspannung in Dresden-Pieschen (Bürgerstraße 33).',
+    title: pageTitle,
+    description: pageDescription,
+    images: [HERO_IMAGE],
+  },
+  other: {
+    'geo.region': 'DE-SN',
+    'geo.placename': 'Dresden-Pieschen',
+    'geo.position': '51.07679;13.72573',
+    ICBM: '51.07679, 13.72573',
   },
 };
 
