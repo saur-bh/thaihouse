@@ -1,15 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  AlertCircle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Flower2,
+  Lock,
+  LogOut,
   MessageCircle,
   Phone,
   RotateCcw,
@@ -27,8 +32,13 @@ import {
 import type { MassageService, ShopProduct } from '@/lib/data';
 import { TRANSLATIONS } from '@/lib/translations';
 
+interface AdminAuthStatus {
+  configured: boolean;
+  source: 'env' | 'claimed' | 'unconfigured';
+}
+
 interface AdminSettingsClientProps {
-  initialSettings: StudioSettings;
+  initialAuthStatus: AdminAuthStatus;
 }
 
 const MASSAGE_ORDER: MassageService['id'][] = [
@@ -56,10 +66,26 @@ const SHOP_ORDER: ShopProduct['id'][] = [
 const STORAGE_SETTINGS_CACHE = 'thaihaus_studio_settings_cache';
 
 export default function AdminSettingsClient({
-  initialSettings,
+  initialAuthStatus,
 }: AdminSettingsClientProps) {
   const router = useRouter();
-  const [settings, setSettings] = useState<StudioSettings>(initialSettings);
+  const [authStatus, setAuthStatus] =
+    useState<AdminAuthStatus>(initialAuthStatus);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [activeUsername, setActiveUsername] = useState<string | null>(null);
+  const [authUsername, setAuthUsername] = useState(
+    initialAuthStatus.configured ? '' : 'admin'
+  );
+  const [authPassword, setAuthPassword] = useState('');
+  const [authConfirmPassword, setAuthConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [loadingSettings, setLoadingSettings] = useState(false);
+
+  const [settings, setSettings] = useState<StudioSettings>(
+    DEFAULT_STUDIO_SETTINGS
+  );
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     kind: 'success' | 'error';
@@ -68,21 +94,152 @@ export default function AdminSettingsClient({
 
   const tEn = TRANSLATIONS.en;
 
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      try {
-        const cachedRaw = window.localStorage.getItem(STORAGE_SETTINGS_CACHE);
-        if (!cachedRaw) return;
-        const cached = normalizeStudioSettings(JSON.parse(cachedRaw));
-        if (Date.parse(cached.updatedAt) > Date.parse(initialSettings.updatedAt)) {
-          setSettings(cached);
-        }
-      } catch {
-        // Ignore storage restrictions.
+  const loadSettingsWithToken = async (token: string) => {
+    setLoadingSettings(true);
+    setStatusMessage(null);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (res.status === 401) {
+        setSessionToken(null);
+        setActiveUsername(null);
+        setAuthError('Your session expired. Please sign in again.');
+        return;
       }
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [initialSettings.updatedAt]);
+      if (!res.ok) {
+        throw new Error('Could not load studio settings.');
+      }
+      const data = (await res.json()) as { settings?: StudioSettings };
+      if (data.settings) {
+        setSettings(normalizeStudioSettings(data.settings));
+      }
+    } catch {
+      setStatusMessage({
+        kind: 'error',
+        text: 'Could not load current settings from the server. Please refresh or try again.',
+      });
+    } finally {
+      setLoadingSettings(false);
+    }
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+          username: authUsername.trim(),
+          password: authPassword,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        username?: string;
+        error?: string;
+      };
+      if (res.status === 409) {
+        setAuthStatus({ configured: false, source: 'unconfigured' });
+        setAuthUsername('admin');
+        setAuthPassword('');
+        setAuthError(null);
+        return;
+      }
+      if (!res.ok || !data.token) {
+        setAuthError(data.error || 'Invalid username or password.');
+        return;
+      }
+      setAuthPassword('');
+      setAuthConfirmPassword('');
+      setShowPassword(false);
+      setActiveUsername(data.username || authUsername.trim());
+      setSessionToken(data.token);
+      void loadSettingsWithToken(data.token);
+    } catch {
+      setAuthError('Could not reach the server. Please try again.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleSetupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (authPassword !== authConfirmPassword) {
+      setAuthError('Passwords do not match.');
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+          username: authUsername.trim(),
+          password: authPassword,
+          confirmPassword: authConfirmPassword,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        username?: string;
+        error?: string;
+      };
+      if (res.status === 409) {
+        setAuthStatus({ configured: true, source: 'claimed' });
+        setAuthPassword('');
+        setAuthConfirmPassword('');
+        setAuthError(
+          'Admin access is already configured. Please sign in with your credentials.'
+        );
+        return;
+      }
+      if (!res.ok || !data.token) {
+        setAuthError(data.error || 'Could not complete admin setup.');
+        return;
+      }
+      setAuthStatus({ configured: true, source: 'claimed' });
+      setAuthPassword('');
+      setAuthConfirmPassword('');
+      setShowPassword(false);
+      setActiveUsername(data.username || authUsername.trim());
+      setSessionToken(data.token);
+      void loadSettingsWithToken(data.token);
+    } catch {
+      setAuthError('Could not reach the server. Please try again.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    const token = sessionToken;
+    setSessionToken(null);
+    setActiveUsername(null);
+    setAuthPassword('');
+    setAuthConfirmPassword('');
+    setStatusMessage(null);
+    setAuthError(null);
+    if (token) {
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+      } catch {
+        // Session cleared locally regardless.
+      }
+    }
+  };
 
   const updateContact = <K extends keyof StudioSettings['contact']>(
     key: K,
@@ -182,15 +339,28 @@ export default function AdminSettingsClient({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!sessionToken) {
+      setAuthError('Please sign in to save changes.');
+      return;
+    }
     setSaving(true);
     setStatusMessage(null);
     try {
       const res = await fetch('/api/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sessionToken}`,
+        },
         cache: 'no-store',
         body: JSON.stringify({ settings }),
       });
+      if (res.status === 401) {
+        setSessionToken(null);
+        setActiveUsername(null);
+        setAuthError('Your session expired. Please sign in again.');
+        return;
+      }
       const rawText = await res.text();
       let data: {
         settings?: StudioSettings;
@@ -270,6 +440,160 @@ export default function AdminSettingsClient({
     URL.revokeObjectURL(url);
   };
 
+  if (!sessionToken) {
+    const isSetup = !authStatus.configured;
+    return (
+      <div className="min-h-screen bg-warm-alabaster-cream text-on-warm-alabaster-cream flex flex-col">
+        <header className="border-b border-outline-variant bg-warm-alabaster-cream/95">
+          <div className="max-w-5xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <Flower2
+                className="w-6 h-6 text-muted-antique-gold shrink-0"
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="font-title text-lg sm:text-xl font-semibold text-deep-dark-olive leading-tight truncate">
+                  Studio Admin
+                </p>
+                <p className="text-xs text-on-surface-muted truncate">
+                  Thaihausmassage Dresden
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Back to site</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center px-5 py-12">
+          <section className="w-full max-w-md rounded-xl bg-surface-container-low border border-outline-variant p-7 sm:p-8 flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <div className="w-11 h-11 rounded-full bg-soft-olive-sage flex items-center justify-center text-deep-dark-olive">
+                <Lock className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <h1 className="font-headline text-3xl font-semibold text-deep-dark-olive">
+                {isSetup ? 'Set up admin access' : 'Admin sign in'}
+              </h1>
+              <p className="text-sm text-on-surface-muted">
+                {isSetup
+                  ? 'Create the username and password used to manage studio settings. Choose a strong password before sharing or deploying this site.'
+                  : 'Enter your username and password to access WhatsApp, booking, calendar, and pricing settings.'}
+              </p>
+            </div>
+
+            {authError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-muted-antique-gold bg-gold-tint px-4 py-3 text-sm text-on-muted-antique-gold flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={isSetup ? handleSetupSubmit : handleLoginSubmit}
+              className="flex flex-col gap-4"
+            >
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Username</span>
+                <input
+                  type="text"
+                  name="username"
+                  autoComplete="username"
+                  required
+                  value={authUsername}
+                  onChange={(e) => {
+                    setAuthError(null);
+                    setAuthUsername(e.target.value);
+                  }}
+                  placeholder="admin"
+                  className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                <span>Password</span>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    autoComplete={isSetup ? 'new-password' : 'current-password'}
+                    required
+                    minLength={isSetup ? 6 : undefined}
+                    value={authPassword}
+                    onChange={(e) => {
+                      setAuthError(null);
+                      setAuthPassword(e.target.value);
+                    }}
+                    placeholder={isSetup ? 'At least 6 characters' : 'Enter password'}
+                    className="h-11 w-full rounded-lg border border-outline-variant bg-warm-alabaster-cream pl-3 pr-11 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-on-surface-muted hover:text-deep-dark-olive transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </label>
+
+              {isSetup && (
+                <label className="flex flex-col gap-1.5 text-sm font-semibold text-deep-dark-olive">
+                  <span>Confirm password</span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={authConfirmPassword}
+                    onChange={(e) => {
+                      setAuthError(null);
+                      setAuthConfirmPassword(e.target.value);
+                    }}
+                    placeholder="Re-enter password"
+                    className="h-11 rounded-lg border border-outline-variant bg-warm-alabaster-cream px-3 text-sm font-normal focus:border-earthy-olive-green focus:outline-none focus:ring-2 focus:ring-earthy-olive-green/20"
+                  />
+                </label>
+              )}
+
+              <button
+                type="submit"
+                disabled={authSubmitting}
+                className="mt-1 inline-flex items-center justify-center gap-2 px-6 h-11 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green disabled:opacity-60 transition-colors text-sm font-semibold"
+              >
+                <Lock className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {authSubmitting
+                    ? isSetup
+                      ? 'Saving…'
+                      : 'Signing in…'
+                    : isSetup
+                      ? 'Save & open admin'
+                      : 'Sign in'}
+                </span>
+              </button>
+            </form>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-warm-alabaster-cream text-on-warm-alabaster-cream">
       <header className="sticky top-0 z-30 bg-warm-alabaster-cream/95 backdrop-blur-sm border-b border-outline-variant">
@@ -285,20 +609,38 @@ export default function AdminSettingsClient({
                 Studio Settings
               </p>
               <p className="text-xs text-on-surface-muted truncate">
-                Thaihausmassage Dresden · /api/settings
+                Thaihausmassage Dresden{activeUsername ? ` · ${activeUsername}` : ''}
               </p>
             </div>
           </div>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to site</span>
-          </Link>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap"
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-sm font-semibold text-deep-dark-olive hover:bg-soft-olive-sage transition-colors whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Back to site</span>
+            </Link>
+          </div>
         </div>
       </header>
+
+      {loadingSettings && (
+        <div className="max-w-5xl mx-auto px-5 sm:px-6 pt-6">
+          <div className="rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-muted">
+            Loading studio settings…
+          </div>
+        </div>
+      )}
 
       <main className="max-w-5xl mx-auto px-5 sm:px-6 py-10">
         <form onSubmit={handleSave} className="flex flex-col gap-8">

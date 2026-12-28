@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminSessionRequest } from '@/lib/admin-auth';
 import { normalizeStudioSettings } from '@/lib/site-settings';
 import {
   readStudioSettingsWithMeta,
@@ -7,15 +8,24 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { settings, storageMode } = await readStudioSettingsWithMeta();
+  const session = await verifyAdminSessionRequest(req);
   return NextResponse.json(
-    { settings, storageMode },
+    session.authenticated ? { settings, storageMode } : { settings },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
 
 export async function PUT(req: NextRequest) {
+  const session = await verifyAdminSessionRequest(req);
+  if (!session.authenticated) {
+    return NextResponse.json(
+      { error: 'Unauthorized. Please sign in as admin.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();

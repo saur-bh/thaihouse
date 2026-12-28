@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { readStudioSettings } from '@/lib/site-settings-server';
+import { getAdminAuthStatus } from '@/lib/admin-auth';
 import AdminSettingsClient from '@/components/AdminSettingsClient';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 export const metadata: Metadata = {
   title: 'Studio Settings · Thaihausmassage Dresden',
@@ -14,6 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminSettingsPage() {
-  const settings = await readStudioSettings();
-  return <AdminSettingsClient initialSettings={settings} />;
+  const authStatus = await getAdminAuthStatus();
+  return <AdminSettingsClient initialAuthStatus={authStatus} />;
 }
