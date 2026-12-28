@@ -10,30 +10,27 @@ import {
   Calendar,
   Cat,
   Clock,
-  Flower2,
   Gift,
   Heart,
   MapPin,
   Maximize2,
-  Menu,
   MessageCircle,
   Phone,
   ShieldCheck,
   ShoppingBag,
   Star,
-  X,
 } from 'lucide-react';
+import { useSiteLang } from '@/hooks/useSiteLang';
 import {
   HERO_IMAGE,
   MASSAGE_SERVICES,
   SHOP_PRODUCTS,
-  STUDIO_CONTACT,
   STUDIO_GALLERY,
   TECHNIQUES,
-  type Lang,
   type MassageService,
   type ShopProduct,
 } from '@/lib/data';
+import { SITE_I18N } from '@/lib/site-i18n';
 import {
   CALENDAR_COPY,
   STATUS_COPY,
@@ -44,7 +41,6 @@ import {
   type StudioSettings,
 } from '@/lib/site-settings';
 import { LOCAL_AREA_COPY } from '@/lib/seo';
-import { ALL_STUDIO_FAQS, HOMEPAGE_FAQ_INDEXES } from '@/lib/seo-pages';
 import { TRANSLATIONS } from '@/lib/translations';
 import BookingModal, { type BookingRecord } from './BookingModal';
 import ShopReservationDrawer from './ShopReservationDrawer';
@@ -55,12 +51,11 @@ import {
   LazyMapCard,
   MobileStickyBar,
   SiteFooter,
+  SiteHeader,
 } from './SiteChrome';
 
 type DurationFilter = 'all' | '30' | '60' | '90';
 
-const LANGS: Lang[] = ['de', 'en', 'th', 'cs'];
-const STORAGE_LANG = 'thaihaus_lang';
 const STORAGE_CART = 'thaihaus_shop_cart';
 const STORAGE_BOOKING = 'thaihaus_last_booking';
 const STORAGE_SETTINGS_CACHE = 'thaihaus_studio_settings_cache';
@@ -81,49 +76,14 @@ const MASSAGE_ROUTE_MAP: Record<MassageService['id'], string> = {
   'face-head': '/kopfmassage-dresden',
 };
 
-const POPULAR_SERVICE_CARDS = [
-  {
-    href: '/thaimassage-dresden',
-    title: 'Thaimassage',
-    price: 'ab 59 €',
-    desc: 'Traditionelle Akupressur & sanfte Dehnung für den ganzen Körper.',
-  },
-  {
-    href: '/ganzkoerpermassage-dresden',
-    title: 'Ganzkörpermassage',
-    price: 'ab 55 €',
-    desc: 'Von Kopf bis Fuß abschalten — klassisch oder mit warmem Aromaöl.',
-  },
-  {
-    href: '/sportmassage-dresden',
-    title: 'Sportmassage',
-    price: 'ab 59 €',
-    desc: 'Kräftige Regeneration nach Training, Radtour oder hartem Arbeitstag.',
-    featured: true,
-  },
-  {
-    href: '/rueckenmassage-dresden',
-    title: 'Rücken & Nacken',
-    price: 'ab 35 €',
-    desc: 'Gezielte Hilfe bei Verspannungen an Schultern, Nacken und Rücken.',
-  },
-  {
-    href: '/oelmassage-dresden',
-    title: 'Ölmassage',
-    price: 'ab 55 €',
-    desc: 'Warmes Naturöl — sanft fließend oder kombiniert mit Thai-Akupressur.',
-  },
-];
-
 interface ThaihausAppProps {
   initialSettings: StudioSettings;
 }
 
 export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
   const [settings, setSettings] = useState<StudioSettings>(initialSettings);
-  const [lang, setLang] = useState<Lang>('de');
+  const [lang, handleLangChange] = useSiteLang();
   const [filter, setFilter] = useState<DurationFilter>('all');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingMode, setBookingMode] = useState<'single' | 'couple'>('single');
@@ -138,23 +98,16 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
   const [legalKind, setLegalKind] = useState<'imprint' | 'privacy' | null>(null);
 
   const t = TRANSLATIONS[lang];
+  const ui = SITE_I18N[lang];
   const statusCopy = STATUS_COPY[lang];
   const calendarCopy = CALENDAR_COPY[lang];
   const localAreaCopy = LOCAL_AREA_COPY[lang];
   const effectiveBookingUrl = getEffectiveBookingUrl(settings);
   const bookingActive = isBookingActive(settings);
-  const homeFaqs = useMemo(
-    () => HOMEPAGE_FAQ_INDEXES.map((idx) => ALL_STUDIO_FAQS[idx]),
-    []
-  );
 
   useEffect(() => {
     const id = window.setTimeout(() => {
       try {
-        const savedLang = window.localStorage.getItem(STORAGE_LANG) as Lang | null;
-        if (savedLang && LANGS.includes(savedLang)) {
-          setLang(savedLang);
-        }
         const savedCart = window.localStorage.getItem(STORAGE_CART);
         if (savedCart) {
           const parsed = JSON.parse(savedCart) as Partial<
@@ -203,19 +156,6 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
     };
   }, [initialSettings.updatedAt]);
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-
-  const handleLangChange = (nextLang: Lang) => {
-    setLang(nextLang);
-    try {
-      window.localStorage.setItem(STORAGE_LANG, nextLang);
-    } catch {
-      // ignore
-    }
-  };
-
   const openBooking = (
     mode: 'single' | 'couple' = 'single',
     serviceId: MassageService['id'] = 'thaimassage'
@@ -223,7 +163,6 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
     setBookingMode(mode);
     setBookingServiceId(serviceId);
     setBookingOpen(true);
-    setMobileMenuOpen(false);
   };
 
   const handleBookingSaved = (record: BookingRecord) => {
@@ -311,16 +250,6 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
     { id: '90', label: `90 ${t.massages.minSuffix}` },
   ];
 
-  const navItems = [
-    { href: '/preise', label: 'Massagen & Preise' },
-    { href: '/sportmassage-dresden', label: 'Sportmassage' },
-    { href: '/paarmassage-dresden', label: 'Paarmassage' },
-    { href: '/massage-gutschein-dresden', label: 'Gutscheine' },
-    { href: '/ueber-uns', label: 'Über uns' },
-    { href: '/faq', label: 'FAQ' },
-    { href: '/kontakt', label: 'Kontakt' },
-  ];
-
   const coupleNeck = settings.pricing.coupleVouchers['couple-neck-30'];
   const coupleOil60 = settings.pricing.coupleVouchers['couple-oil-60'];
   const coupleOil90 = settings.pricing.coupleVouchers['couple-oil-90'];
@@ -328,154 +257,14 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-warm-alabaster-cream text-on-warm-alabaster-cream">
-        {/* TOP NAVIGATION BAR */}
-        <header className="sticky top-0 z-40 bg-warm-alabaster-cream/95 backdrop-blur-sm border-b border-outline-variant">
-          <div className="max-w-6xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-earthy-olive-green rounded-sm"
-            >
-              <Flower2
-                className="w-6 h-6 text-muted-antique-gold shrink-0"
-                strokeWidth={1.7}
-                aria-hidden="true"
-              />
-              <span className="font-title text-[21px] font-semibold text-deep-dark-olive tracking-tight whitespace-nowrap">
-                {STUDIO_CONTACT.brand}
-              </span>
-            </Link>
-
-            <nav
-              aria-label="Hauptnavigation"
-              className="hidden lg:flex items-center gap-5 xl:gap-6"
-            >
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="font-label text-sm font-semibold text-on-surface-muted hover:text-deep-dark-olive transition-colors duration-150 whitespace-nowrap shrink-0"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              <div
-                className="hidden xl:flex items-center gap-1 font-label text-xs font-semibold"
-                role="group"
-                aria-label={t.langLabel}
-              >
-                {LANGS.map((code, idx) => {
-                  const active = code === lang;
-                  return (
-                    <span key={code} className="inline-flex items-center gap-1">
-                      {idx > 0 && (
-                        <span className="text-outline-variant" aria-hidden="true">
-                          |
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleLangChange(code)}
-                        aria-pressed={active}
-                        className={`px-1 py-0.5 uppercase tracking-wide rounded-sm transition-colors whitespace-nowrap shrink-0 ${
-                          active
-                            ? 'text-deep-dark-olive underline underline-offset-4'
-                            : 'text-on-surface-muted hover:text-deep-dark-olive'
-                        }`}
-                      >
-                        {code.toUpperCase()}
-                      </button>
-                    </span>
-                  );
-                })}
-              </div>
-
-              {effectiveBookingUrl ? (
-                <a
-                  href={effectiveBookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors font-label text-sm font-semibold whitespace-nowrap shrink-0"
-                >
-                  {statusCopy.bookingPendingCta}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openBooking('single', 'thaimassage')}
-                  className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors font-label text-sm font-semibold whitespace-nowrap shrink-0"
-                >
-                  {statusCopy.bookingPendingCta}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((v) => !v)}
-                aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
-                aria-expanded={mobileMenuOpen}
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-deep-dark-olive hover:bg-soft-olive-sage transition-colors shrink-0"
-              >
-                {mobileMenuOpen ? (
-                  <X className="w-5 h-5" />
-                ) : (
-                  <Menu className="w-5 h-5" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <AnimatePresence>
-            {mobileMenuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.18 }}
-                className="lg:hidden border-t border-outline-variant bg-warm-alabaster-cream px-5 py-5 flex flex-col gap-4"
-              >
-                <nav className="flex flex-col">
-                  {navItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="py-2.5 text-base font-semibold text-deep-dark-olive border-b border-outline-variant/60 last:border-b-0"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </nav>
-                <div
-                  className="flex items-center gap-2 pt-1"
-                  role="group"
-                  aria-label={t.langLabel}
-                >
-                  {LANGS.map((code) => {
-                    const active = code === lang;
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => handleLangChange(code)}
-                        aria-pressed={active}
-                        className={`px-3 h-9 rounded-full text-xs font-semibold uppercase tracking-wide border transition-colors ${
-                          active
-                            ? 'bg-earthy-olive-green text-on-earthy-olive-green border-earthy-olive-green'
-                            : 'bg-surface-container-low text-deep-dark-olive border-outline-variant'
-                        }`}
-                      >
-                        {code.toUpperCase()}
-                      </button>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </header>
+        {/* Shared Translated Header with DE | EN | TH | CS switcher */}
+        <SiteHeader
+          settings={settings}
+          onOpenBooking={() => openBooking('single', 'thaimassage')}
+          activePath="/"
+          lang={lang}
+          onLangChange={handleLangChange}
+        />
 
         <main className="flex-1">
           {/* 1. HERO WITH IMMEDIATE BOOKING */}
@@ -491,7 +280,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     {t.hero.title}
                   </h1>
                   <p className="font-headline text-[22px] sm:text-[26px] font-medium italic text-earthy-olive-green">
-                    Entspannung, die Sie spüren.
+                    {ui.hero.tagline}
                   </p>
                 </div>
 
@@ -525,7 +314,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     href="#massagen"
                     className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-full border border-earthy-olive-green text-deep-dark-olive bg-warm-alabaster-cream hover:bg-soft-olive-sage transition-colors whitespace-nowrap font-label text-sm font-semibold"
                   >
-                    <span>Massagen &amp; Preise</span>
+                    <span>{ui.hero.secondaryCta}</span>
                     <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </a>
                 </div>
@@ -533,12 +322,12 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                 <p className="text-xs text-on-surface-muted flex items-center gap-1.5 pt-1">
                   <Cat className="w-3.5 h-3.5 text-earthy-olive-green shrink-0" aria-hidden="true" />
                   <span>
-                    Hinweis für Allergiker: Im Studio leben ruhige Katzen.{' '}
+                    {ui.hero.allergyNoticePrefix}{' '}
                     <Link
                       href="/ueber-uns"
                       className="underline underline-offset-2 hover:text-deep-dark-olive"
                     >
-                      Mehr über unser Studio
+                      {ui.hero.allergyNoticeLink}
                     </Link>
                   </span>
                 </p>
@@ -567,7 +356,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
             </div>
           </section>
 
-          {/* 2. TRUST BAR — GOOGLE RATING, PRICES & HOURS */}
+          {/* 2. TRUST BAR */}
           <section className="border-y border-outline-variant bg-surface-container-low py-5">
             <div className="max-w-6xl mx-auto px-5 sm:px-6 grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <a
@@ -584,7 +373,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                 className="flex items-center gap-2.5 text-deep-dark-olive hover:text-earthy-olive-green transition-colors tabular-nums"
               >
                 <ShieldCheck className="w-4 h-4 text-earthy-olive-green shrink-0" aria-hidden="true" />
-                <span className="font-semibold">Ab 35 € · Fair &amp; klar</span>
+                <span className="font-semibold">{ui.trust.priceLabel}</span>
               </Link>
               <div className="flex items-center gap-2.5 text-deep-dark-olive tabular-nums">
                 <Clock className="w-4 h-4 text-earthy-olive-green shrink-0" aria-hidden="true" />
@@ -600,29 +389,29 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
             </div>
           </section>
 
-          {/* 3. POPULAR MASSAGES (5 PRIORITY SEO AREAS) */}
+          {/* 3. POPULAR MASSAGES */}
           <section className="bg-soft-olive-sage py-14 md:py-16">
             <div className="max-w-6xl mx-auto px-5 sm:px-6 flex flex-col gap-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
                   <p className="font-label text-xs font-semibold uppercase tracking-wider text-gold-text">
-                    Beliebte Behandlungen
+                    {ui.popular.eyebrow}
                   </p>
                   <h2 className="font-headline text-[30px] leading-[36px] md:text-[36px] md:leading-[44px] font-semibold text-deep-dark-olive">
-                    Unsere gefragtesten Massagen in Dresden
+                    {ui.popular.title}
                   </h2>
                 </div>
                 <Link
                   href="/preise"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-deep-dark-olive hover:text-earthy-olive-green whitespace-nowrap"
                 >
-                  <span>Alle Preise ansehen</span>
+                  <span>{ui.popular.viewAll}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-stretch">
-                {POPULAR_SERVICE_CARDS.map((card) => (
+                {ui.popular.cards.map((card) => (
                   <Link
                     key={card.href}
                     href={card.href}
@@ -656,7 +445,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                         card.featured ? 'text-gold-tint' : 'text-earthy-olive-green'
                       }`}
                     >
-                      Mehr erfahren
+                      {ui.popular.moreLink}
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
                   </Link>
@@ -777,7 +566,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
             </div>
           </section>
 
-          {/* 5. WHY CHOOSE THAIHAUSMASSAGE (TECHNIQUES) */}
+          {/* 5. WHY CHOOSE THAIHAUSMASSAGE */}
           <section
             id="techniken"
             className="bg-soft-olive-sage text-on-soft-olive-sage py-14 md:py-16 scroll-mt-16"
@@ -789,7 +578,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     {t.techniques.eyebrow}
                   </p>
                   <h2 className="font-headline text-[30px] leading-[36px] md:text-[36px] md:leading-[44px] font-semibold text-deep-dark-olive text-balance">
-                    Warum Thaihausmassage Dresden?
+                    {ui.whyUs.title}
                   </h2>
                 </div>
                 <div className="lg:col-span-6">
@@ -833,20 +622,20 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
             </div>
           </section>
 
-          {/* 6. CUSTOMER REVIEWS (HONEST GOOGLE RATING & DIRECT LINK) */}
+          {/* 6. CUSTOMER REVIEWS */}
           <section className="bg-warm-alabaster-cream py-14 md:py-16">
             <div className="max-w-6xl mx-auto px-5 sm:px-6">
               <div className="rounded-xl bg-surface-container-low border border-outline-variant p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-5 flex flex-col gap-3">
                   <p className="font-label text-xs font-semibold uppercase tracking-wider text-gold-text">
-                    Kundenbewertungen
+                    {ui.reviews.eyebrow}
                   </p>
                   <div className="flex items-center gap-3">
                     <span className="font-display text-5xl font-semibold text-deep-dark-olive tabular-nums">
                       4,9
                     </span>
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-0.5 text-muted-antique-gold" aria-label="4,9 von 5 Sternen">
+                      <div className="flex items-center gap-0.5 text-muted-antique-gold" aria-label="4.9 / 5">
                         {[0, 1, 2, 3, 4].map((i) => (
                           <Star
                             key={i}
@@ -856,35 +645,26 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                         ))}
                       </div>
                       <span className="text-xs font-semibold text-on-surface-muted">
-                        Bewertung auf Google
+                        {ui.reviews.ratingLabel}
                       </span>
                     </div>
                   </div>
                   <p className="text-sm leading-relaxed text-on-surface-muted">
-                    Lesen Sie echte Erfahrungsberichte unserer Gäste direkt auf Google oder teilen Sie Ihren eigenen Besuch in Dresden-Pieschen.
+                    {ui.reviews.subtitle}
                   </p>
                 </div>
 
                 <div className="lg:col-span-7 flex flex-col gap-5">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                    <div className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4">
-                      <p className="font-semibold text-deep-dark-olive">Ruhige Atmosphäre</p>
-                      <p className="text-xs text-on-surface-muted pt-1">
-                        Warmes Licht, angenehme Düfte und gepflegte Räume.
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4">
-                      <p className="font-semibold text-deep-dark-olive">Individueller Druck</p>
-                      <p className="text-xs text-on-surface-muted pt-1">
-                        Von sanft bis kräftig genau auf Sie abgestimmt.
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4">
-                      <p className="font-semibold text-deep-dark-olive">Faire Preise</p>
-                      <p className="text-xs text-on-surface-muted pt-1">
-                        Klare Zeiten ab 35 € direkt in der Bürgerstraße 33.
-                      </p>
-                    </div>
+                    {ui.reviews.highlights.map((h) => (
+                      <div
+                        key={h.title}
+                        className="rounded-lg bg-warm-alabaster-cream border border-outline-variant p-4"
+                      >
+                        <p className="font-semibold text-deep-dark-olive">{h.title}</p>
+                        <p className="text-xs text-on-surface-muted pt-1">{h.text}</p>
+                      </div>
+                    ))}
                   </div>
                   <a
                     href={settings.contact.mapsUrl}
@@ -892,7 +672,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-6 h-11 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors text-sm font-semibold w-fit"
                   >
-                    <span>Alle Bewertungen auf Google ansehen</span>
+                    <span>{ui.reviews.cta}</span>
                     <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                   </a>
                 </div>
@@ -900,7 +680,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
             </div>
           </section>
 
-          {/* 7. COUPLES MASSAGE & GIFT VOUCHERS (SEPARATED) */}
+          {/* 7. COUPLES MASSAGE & GIFT VOUCHERS */}
           <section className="bg-soft-olive-sage py-14 md:py-16">
             <div className="max-w-6xl mx-auto px-5 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-6">
               <article className="rounded-xl bg-warm-alabaster-cream border border-outline-variant p-7 sm:p-8 flex flex-col justify-between gap-6">
@@ -909,15 +689,15 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     <Heart className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <h2 className="font-headline text-[28px] font-semibold text-deep-dark-olive">
-                    Paarmassagen in Dresden
+                    {ui.couples.title}
                   </h2>
                   <p className="text-sm leading-relaxed text-on-surface-muted">
-                    Gemeinsam abschalten — für Paare, Freunde oder Familie. Jeder wählt die eigene Druckstärke (sanft, mittel oder kräftig).
+                    {ui.couples.desc}
                   </p>
                   <p className="text-sm font-semibold text-earthy-olive-green tabular-nums">
-                    {coupleNeck.minutes} Min. {coupleNeck.priceEur} € ·{' '}
-                    {coupleOil60.minutes} Min. {coupleOil60.priceEur} € ·{' '}
-                    {coupleOil90.minutes} Min. {coupleOil90.priceEur} €
+                    {coupleNeck.minutes} {ui.couples.minSuffix} {coupleNeck.priceEur} € ·{' '}
+                    {coupleOil60.minutes} {ui.couples.minSuffix} {coupleOil60.priceEur} € ·{' '}
+                    {coupleOil90.minutes} {ui.couples.minSuffix} {coupleOil90.priceEur} €
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
@@ -926,13 +706,13 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     onClick={() => openBooking('couple', 'thai-oil')}
                     className="inline-flex items-center px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green text-sm font-semibold transition-colors"
                   >
-                    Paarmassage buchen
+                    {ui.couples.bookCta}
                   </button>
                   <Link
                     href="/paarmassage-dresden"
                     className="inline-flex items-center gap-1 text-sm font-semibold text-earthy-olive-green hover:text-deep-dark-olive"
                   >
-                    Details
+                    {ui.couples.detailsLink}
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -944,13 +724,13 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     <Gift className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <h2 className="font-headline text-[28px] font-semibold text-on-muted-antique-gold">
-                    Geschenkgutscheine
+                    {ui.vouchers.title}
                   </h2>
                   <p className="text-sm leading-relaxed text-on-muted-antique-gold/90">
-                    Verschenken Sie echte Erholung: für Einzelmassagen ab 35 €, Paarmassagen ab 70 € oder als Wunschbetrag zur Abholung im Studio.
+                    {ui.vouchers.desc}
                   </p>
                   <p className="text-sm font-semibold text-deep-dark-olive">
-                    Persönlich bereitgelegt · Mo–Sa 09–19 Uhr
+                    {ui.vouchers.note}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
@@ -958,7 +738,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     href="/massage-gutschein-dresden"
                     className="inline-flex items-center px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green text-sm font-semibold transition-colors"
                   >
-                    Gutschein ansehen
+                    {ui.vouchers.cta}
                   </Link>
                   <a
                     href={settings.contact.phoneHref}
@@ -971,7 +751,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
             </div>
           </section>
 
-          {/* 8. ABOUT LADDA & 9. AUTHENTIC STUDIO GALLERY */}
+          {/* 8. ABOUT LADDA & 9. STUDIO GALLERY */}
           <section
             id="studio"
             className="bg-warm-alabaster-cream text-on-warm-alabaster-cream py-16 scroll-mt-16"
@@ -980,21 +760,21 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
                 <div className="lg:col-span-6 flex flex-col gap-2">
                   <p className="font-label text-xs font-semibold uppercase tracking-wider text-gold-text">
-                    Über Ladda &amp; das Studio
+                    {ui.studioIntro.eyebrow}
                   </p>
                   <h2 className="font-headline text-[30px] leading-[36px] md:text-[36px] md:leading-[44px] font-semibold text-deep-dark-olive text-balance">
-                    Herzliche Betreuung in der Bürgerstraße 33
+                    {ui.studioIntro.title}
                   </h2>
                 </div>
                 <div className="lg:col-span-6 flex flex-col gap-3">
                   <p className="font-body text-[15px] leading-[24px] text-on-surface-muted">
-                    Inhaberin Ladda Sinpichai und ihre erfahrenen Therapeutinnen empfangen Damen und Herren in ruhigen, gepflegten Räumen — seriös, aufmerksam und immer abgestimmt auf Ihre gewünschte Druckstärke.
+                    {ui.studioIntro.desc}
                   </p>
                   <Link
                     href="/ueber-uns"
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-earthy-olive-green hover:text-deep-dark-olive w-fit"
                   >
-                    <span>Mehr über Ladda, Katzen &amp; Aquarium</span>
+                    <span>{ui.studioIntro.link}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -1045,22 +825,22 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div className="flex flex-col gap-1.5">
                   <p className="font-label text-xs font-semibold uppercase tracking-wider text-gold-text">
-                    Häufige Fragen
+                    {ui.faqSection.eyebrow}
                   </p>
                   <h2 className="font-headline text-[30px] leading-[36px] md:text-[36px] md:leading-[44px] font-semibold text-deep-dark-olive">
-                    Gut zu wissen vor Ihrem Besuch
+                    {ui.faqSection.title}
                   </h2>
                 </div>
                 <Link
                   href="/faq"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-deep-dark-olive hover:text-earthy-olive-green whitespace-nowrap"
                 >
-                  <span>Alle 14 Fragen</span>
+                  <span>{ui.faqSection.allLink}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
 
-              <FaqAccordion items={homeFaqs} />
+              <FaqAccordion items={ui.faqSection.items} />
             </div>
           </section>
 
@@ -1098,7 +878,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                     {localAreaCopy.heading}
                   </p>
                   <h2 className="font-headline text-[30px] leading-[36px] font-semibold text-deep-dark-olive">
-                    So finden Sie uns in Dresden-Pieschen
+                    {ui.directions.title}
                   </h2>
                   <p className="text-sm leading-relaxed text-on-surface-muted">
                     {localAreaCopy.neighborhoods}
@@ -1139,7 +919,7 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
                   </div>
                 </div>
                 <div className="lg:col-span-7">
-                  <LazyMapCard mapsUrl={settings.contact.mapsUrl} />
+                  <LazyMapCard mapsUrl={settings.contact.mapsUrl} lang={lang} />
                 </div>
               </div>
             </div>
@@ -1224,13 +1004,12 @@ export default function ThaihausApp({ initialSettings }: ThaihausAppProps) {
           </section>
         </main>
 
-        {/* 13. CONTACT & FULL SEO FOOTER */}
-        <SiteFooter settings={settings} />
-
-        {/* Mobile Sticky Bottom Bar */}
+        {/* 13. TRANSLATED FOOTER & MOBILE BAR */}
+        <SiteFooter settings={settings} lang={lang} />
         <MobileStickyBar
           settings={settings}
           onOpenBooking={() => openBooking('single', 'thaimassage')}
+          lang={lang}
         />
 
         {/* Modals & Drawers */}

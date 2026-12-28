@@ -459,18 +459,18 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       closeMenu: 'Close menu',
     },
     hero: {
-      eyebrow: 'Authentic Thai Spa · Dresden-Pieschen',
-      title: 'Thaihausmassage — Your calm retreat for true relaxation in Dresden.',
+      eyebrow: 'Authentic Thai Massage · Dresden-Pieschen',
+      title: 'Authentic Thai Massage in Dresden-Pieschen',
       subtitle:
-        'Step into warm candlelight, fragrant herbal oils, and traditional Thai healing arts — your personal escape at Bürgerstraße 33.',
-      ctaPrimary: 'Book Online (Google)',
+        'Discover traditional Thai massage, soothing full-body massage, firm sports massage, and warm oil massage in Dresden-Pieschen. Tailored to your needs — right at Bürgerstraße 33.',
+      ctaPrimary: 'Book appointment',
       ctaWhatsapp: 'WhatsApp Inquiry',
       trustRating: '4.9 on Google',
       trustHours: 'Mon–Sat 09:00–19:00',
-      trustPets: 'Pet-friendly',
+      trustPets: 'From €35',
       trustSerious: 'Traditional Thai Massage',
       imageAlt: 'Authentic Thaihausmassage Dresden reception with traditional Thai greeting statue, carved wooden mandala, Buddha altar, and lush indoor plants',
-      imageCaption: 'Welcome to the studio · Bürgerstraße 33',
+      imageCaption: 'Thaihausmassage · Bürgerstraße 33, Dresden-Pieschen',
     },
     techniques: {
       eyebrow: 'Tradition & Effect',
@@ -518,14 +518,14 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
         'thai-oil': {
           name: 'Thai Oil Massage',
           description:
-            'Gentle full-body massage with warm, aromatic natural oils.',
+            'Combines focused Thai acupressure with warm aromatic oil — ideal for light tension (medium pressure).',
           whatsappText: 'Hello, I would like to book a Thai Oil Massage.',
         },
         oil: {
-          name: 'Oil Massage',
+          name: 'Relaxing Oil Massage',
           description:
-            'Soothing relaxation massage using nourishing oils to restore balance.',
-          whatsappText: 'Hello, I would like to book an Oil Massage.',
+            'Gentle, flowing strokes with warm natural oil for deep calm and nourished skin (soft pressure).',
+          whatsappText: 'Hello, I would like to book a Relaxing Oil Massage.',
         },
         sport: {
           name: 'Sports Massage',
@@ -663,7 +663,7 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       title: 'Reserve your appointment today',
       subtitle:
         'Send a brief WhatsApp message, give us a call, or book directly via Google — we take the time to advise you personally.',
-      ctaGoogle: 'Book via Google',
+      ctaGoogle: 'Book online now',
       ctaWhatsapp: 'Open WhatsApp',
       socialEyebrow: 'Community & Updates',
       socialTitle: 'Follow & Review',
@@ -746,18 +746,18 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       closeMenu: 'ปิดเมนู',
     },
     hero: {
-      eyebrow: 'สปาไทยแท้ · เดรสเดน-พีเชน',
-      title: 'Thaihausmassage — ความสงบและการผ่อนคลายที่แท้จริงในเดรสเดน',
+      eyebrow: 'นวดไทยแท้ · เดรสเดน-พีเชน',
+      title: 'นวดแผนไทยแท้ในเดรสเดน-พีเชน',
       subtitle:
-        'ก้าวเข้าสู่บรรยากาศแสงเทียนอุ่น กลิ่นน้ำมันสมุนไพรหอมละมุน และศาสตร์การนวดแผนไทยแท้ ที่ Bürgerstraße 33',
-      ctaPrimary: 'จองผ่าน Google',
+        'สัมผัสนวดแผนไทย นวดผ่อนคลายทั่วตัว นวดสปอร์ต และนวดน้ำมันอุ่นที่เดรสเดน-พีเชน ปรับน้ำหนักมือตามความต้องการของคุณ ที่ Bürgerstraße 33',
+      ctaPrimary: 'จองคิวตอนนี้',
       ctaWhatsapp: 'สอบถามทาง WhatsApp',
       trustRating: '4.9 บน Google',
       trustHours: 'จันทร์–เสาร์ 09:00–19:00',
-      trustPets: 'ต้อนรับสัตว์เลี้ยง',
+      trustPets: 'เริ่มต้น 35 €',
       trustSerious: 'นวดไทยแท้เพื่อสุขภาพ',
       imageAlt: 'มุมต้อนรับแท้ของ Thaihausmassage เดรสเดน พร้อมรูปปั้นเทพพนมไหว้ มันดาลาไม้แกะสลัก หิ้งพระ และต้นไม้สีเขียว',
-      imageCaption: 'ยินดีต้อนรับสู่สตูดิโอ · Bürgerstraße 33',
+      imageCaption: 'Thaihausmassage · Bürgerstraße 33, Dresden-Pieschen',
     },
     techniques: {
       eyebrow: 'ศาสตร์และคุณประโยชน์',
@@ -802,12 +802,12 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
         },
         'thai-oil': {
           name: 'นวดน้ำมันไทย',
-          description: 'การนวดผ่อนคลายทั่วตัวด้วยน้ำมันหอมธรรมชาติอุ่น',
+          description: 'ผสานการกดจุดแผนไทยกับน้ำมันอโรมาอุ่น เหมาะสำหรับคลายอาการตึง (น้ำหนักปานกลาง)',
           whatsappText: 'สวัสดีค่ะ ต้องการจองนวดน้ำมันไทย',
         },
         oil: {
-          name: 'นวดน้ำมันอโรมา',
-          description: 'การนวดผ่อนคลายอย่างอ่อนโยนเพื่อคืนความสมดุลให้ร่างกาย',
+          name: 'นวดน้ำมันผ่อนคลาย',
+          description: 'ลูบไล้เบา ๆ อย่างนุ่มนวลด้วยน้ำมันธรรมชาติอุ่นเพื่อความผ่อนคลายลึก (น้ำหนักเบา)',
           whatsappText: 'สวัสดีค่ะ ต้องการจองนวดน้ำมันอโรมา',
         },
         sport: {
@@ -936,7 +936,7 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       title: 'จองคิวเวลาของคุณวันนี้',
       subtitle:
         'ส่งข้อความสั้น ๆ ทาง WhatsApp โทรหาเรา หรือจองผ่าน Google เรายินดีให้คำปรึกษาอย่างใส่ใจ',
-      ctaGoogle: 'จองผ่าน Google',
+      ctaGoogle: 'จองออนไลน์ตอนนี้',
       ctaWhatsapp: 'เปิด WhatsApp',
       socialEyebrow: 'ข่าวสารและรีวิว',
       socialTitle: 'ติดตามและให้คะแนน',
@@ -1016,18 +1016,18 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       closeMenu: 'Zavřít menu',
     },
     hero: {
-      eyebrow: 'Autentické thajské spa · Drážďany-Pieschen',
-      title: 'Thaihausmassage — Hluboký klid a opravdová relaxace v Drážďanech.',
+      eyebrow: 'Autentická thajská masáž · Drážďany-Pieschen',
+      title: 'Autentická thajská masáž v Drážďanech-Pieschen',
       subtitle:
-        'Vstupte do světa teplého světla svíček, vonných bylinných olejů a tradičního thajského umění na adrese Bürgerstraße 33.',
-      ctaPrimary: 'Online rezervace (Google)',
+        'Objevte tradiční thajskou masáž, celotělovou masáž, intenzivní sportovní masáž a teplou olejovou masáž v Drážďanech-Pieschen. Na míru vašim potřebám — na adrese Bürgerstraße 33.',
+      ctaPrimary: 'Rezervovat termín',
       ctaWhatsapp: 'Dotaz přes WhatsApp',
       trustRating: '4,9 na Google',
       trustHours: 'Po–So 09:00–19:00',
-      trustPets: 'Přátelské ke zvířatům',
+      trustPets: 'Od 35 €',
       trustSerious: 'Seriózní thajská masáž',
       imageAlt: 'Autentická recepce Thaihausmassage Drážďany s thajskou sochou, vyřezávanou mandalou, oltářem Buddhy a zelenými rostlinami',
-      imageCaption: 'Vítejte ve studiu · Bürgerstraße 33',
+      imageCaption: 'Thaihausmassage · Bürgerstraße 33, Drážďany-Pieschen',
     },
     techniques: {
       eyebrow: 'Tradice & účinek',
@@ -1074,13 +1074,13 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
         'thai-oil': {
           name: 'Thajská olejová masáž',
           description:
-            'Jemná celotělová masáž s teplými, aromatickými přírodními oleji.',
+            'Spojuje cílenou thajskou akupresuru s teplým aromatickým olejem (střední tlak).',
           whatsappText: 'Dobrý den, rád(a) bych si rezervoval(a) thajskou olejovou masáž.',
         },
         oil: {
-          name: 'Olejová masáž',
+          name: 'Relaxační olejová masáž',
           description:
-            'Uvolňující relaxační masáž s vyživujícími oleji pro novou rovnováhu.',
+            'Jemné, plynulé tahy s teplým přírodním olejem pro hluboký odpočinek (jemný tlak).',
           whatsappText: 'Dobrý den, rád(a) bych si rezervoval(a) olejovou masáž.',
         },
         sport: {
@@ -1219,7 +1219,7 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       title: 'Zajistěte si svůj termín ještě dnes',
       subtitle:
         'Napište nám krátce přes WhatsApp, zavolejte nebo rezervujte přímo přes Google — rádi vám osobně poradíme.',
-      ctaGoogle: 'Rezervovat přes Google',
+      ctaGoogle: 'Rezervovat online',
       ctaWhatsapp: 'Otevřít WhatsApp',
       socialEyebrow: 'Komunita & novinky',
       socialTitle: 'Sledujte & hodnoťte',

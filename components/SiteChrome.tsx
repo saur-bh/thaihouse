@@ -14,37 +14,47 @@ import {
   Phone,
   X,
 } from 'lucide-react';
-import { STUDIO_CONTACT } from '@/lib/data';
+import { STUDIO_CONTACT, type Lang } from '@/lib/data';
+import { SITE_I18N } from '@/lib/site-i18n';
 import { SERVICE_PAGES, type FaqItem } from '@/lib/seo-pages';
 import {
+  STATUS_COPY,
   buildConfiguredWhatsAppHref,
   getEffectiveBookingUrl,
   type StudioSettings,
 } from '@/lib/site-settings';
 
+const LANGS: Lang[] = ['de', 'en', 'th', 'cs'];
+
 interface SiteHeaderProps {
   settings: StudioSettings;
   onOpenBooking?: () => void;
   activePath?: string;
+  lang?: Lang;
+  onLangChange?: (lang: Lang) => void;
 }
-
-const PRIMARY_LINKS = [
-  { href: '/preise', label: 'Massagen & Preise' },
-  { href: '/sportmassage-dresden', label: 'Sportmassage' },
-  { href: '/paarmassage-dresden', label: 'Paarmassage' },
-  { href: '/massage-gutschein-dresden', label: 'Gutscheine' },
-  { href: '/ueber-uns', label: 'Über uns' },
-  { href: '/faq', label: 'FAQ' },
-  { href: '/kontakt', label: 'Kontakt' },
-];
 
 export function SiteHeader({
   settings,
   onOpenBooking,
   activePath,
+  lang = 'de',
+  onLangChange,
 }: SiteHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const effectiveBookingUrl = getEffectiveBookingUrl(settings);
+  const ui = SITE_I18N[lang];
+  const statusCopy = STATUS_COPY[lang];
+
+  const primaryLinks = [
+    { href: '/preise', label: ui.nav.prices },
+    { href: '/sportmassage-dresden', label: ui.nav.sport },
+    { href: '/paarmassage-dresden', label: ui.nav.couples },
+    { href: '/massage-gutschein-dresden', label: ui.nav.vouchers },
+    { href: '/ueber-uns', label: ui.nav.about },
+    { href: '/faq', label: ui.nav.faq },
+    { href: '/kontakt', label: ui.nav.contact },
+  ];
 
   return (
     <header className="sticky top-0 z-40 bg-warm-alabaster-cream/95 backdrop-blur-sm border-b border-outline-variant">
@@ -65,9 +75,9 @@ export function SiteHeader({
 
         <nav
           aria-label="Hauptnavigation"
-          className="hidden lg:flex items-center gap-5 xl:gap-6"
+          className="hidden lg:flex items-center gap-5"
         >
-          {PRIMARY_LINKS.map((item) => {
+          {primaryLinks.map((item) => {
             const active = activePath === item.href;
             return (
               <Link
@@ -85,7 +95,40 @@ export function SiteHeader({
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {onLangChange && (
+            <div
+              className="hidden md:flex items-center gap-0.5 font-label text-xs font-semibold"
+              role="group"
+              aria-label="Language"
+            >
+              {LANGS.map((code, idx) => {
+                const active = code === lang;
+                return (
+                  <span key={code} className="inline-flex items-center gap-0.5">
+                    {idx > 0 && (
+                      <span className="text-outline-variant" aria-hidden="true">
+                        |
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onLangChange(code)}
+                      aria-pressed={active}
+                      className={`px-1 py-0.5 uppercase tracking-wide rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'text-deep-dark-olive underline underline-offset-4'
+                          : 'text-on-surface-muted hover:text-deep-dark-olive'
+                      }`}
+                    >
+                      {code.toUpperCase()}
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
           {effectiveBookingUrl ? (
             <a
               href={effectiveBookingUrl}
@@ -93,7 +136,7 @@ export function SiteHeader({
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors font-label text-sm font-semibold whitespace-nowrap shrink-0"
             >
-              Termin buchen
+              {statusCopy.bookingPendingCta}
             </a>
           ) : onOpenBooking ? (
             <button
@@ -101,21 +144,21 @@ export function SiteHeader({
               onClick={onOpenBooking}
               className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors font-label text-sm font-semibold whitespace-nowrap shrink-0"
             >
-              Termin buchen
+              {statusCopy.bookingPendingCta}
             </button>
           ) : (
             <Link
               href="/kontakt"
               className="inline-flex items-center justify-center px-4 sm:px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors font-label text-sm font-semibold whitespace-nowrap shrink-0"
             >
-              Termin buchen
+              {statusCopy.bookingPendingCta}
             </Link>
           )}
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label={mobileMenuOpen ? 'Menü schließen' : 'Menü öffnen'}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
             className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-deep-dark-olive hover:bg-soft-olive-sage transition-colors shrink-0"
           >
@@ -130,8 +173,35 @@ export function SiteHeader({
 
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-outline-variant bg-warm-alabaster-cream px-5 py-5 flex flex-col gap-4 max-h-[80vh] overflow-y-auto">
-          <nav aria-label="Mobile Hauptnavigation" className="flex flex-col">
-            {PRIMARY_LINKS.map((item) => (
+          {onLangChange && (
+            <div
+              className="flex items-center gap-2 pb-1"
+              role="group"
+              aria-label="Language"
+            >
+              {LANGS.map((code) => {
+                const active = code === lang;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onLangChange(code)}
+                    aria-pressed={active}
+                    className={`px-3 h-9 rounded-full text-xs font-semibold uppercase tracking-wide border transition-colors ${
+                      active
+                        ? 'bg-earthy-olive-green text-on-earthy-olive-green border-earthy-olive-green'
+                        : 'bg-surface-container-low text-deep-dark-olive border-outline-variant'
+                    }`}
+                  >
+                    {code.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <nav aria-label="Mobile navigation" className="flex flex-col">
+            {primaryLinks.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -142,9 +212,10 @@ export function SiteHeader({
               </Link>
             ))}
           </nav>
+
           <div className="pt-2 border-t border-outline-variant">
             <p className="font-label text-xs font-semibold uppercase tracking-wider text-gold-text mb-2">
-              Alle Massagen
+              {ui.nav.allMassagesHeading}
             </p>
             <div className="grid grid-cols-1 gap-1.5">
               {SERVICE_PAGES.map((page) => (
@@ -154,7 +225,7 @@ export function SiteHeader({
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-sm text-on-surface-muted hover:text-deep-dark-olive py-1"
                 >
-                  {page.navLabel}
+                  {ui.footer.serviceLabels[page.slug] || page.navLabel}
                 </Link>
               ))}
             </div>
@@ -167,9 +238,11 @@ export function SiteHeader({
 
 interface SiteFooterProps {
   settings: StudioSettings;
+  lang?: Lang;
 }
 
-export function SiteFooter({ settings }: SiteFooterProps) {
+export function SiteFooter({ settings, lang = 'de' }: SiteFooterProps) {
+  const ui = SITE_I18N[lang];
   return (
     <footer className="bg-deep-dark-olive text-on-deep-dark-olive pt-14 pb-24 md:pb-14">
       <div className="max-w-6xl mx-auto px-5 sm:px-6 flex flex-col gap-10">
@@ -209,14 +282,14 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                 </a>
               )}
               <span className="text-soft-olive-sage/85">
-                Mo–Sa 09:00–19:00 Uhr
+                {ui.footer.hoursShort}
               </span>
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
             <h3 className="font-title text-[19px] font-semibold text-on-deep-dark-olive">
-              Massagen
+              {ui.footer.massagesHeading}
             </h3>
             <ul className="flex flex-col gap-1.5 text-sm text-soft-olive-sage">
               {SERVICE_PAGES.slice(0, 6).map((page) => (
@@ -225,7 +298,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                     href={`/${page.slug}`}
                     className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                   >
-                    {page.navLabel}
+                    {ui.footer.serviceLabels[page.slug] || page.navLabel}
                   </Link>
                 </li>
               ))}
@@ -234,7 +307,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
 
           <div className="flex flex-col gap-3">
             <h3 className="font-title text-[19px] font-semibold text-on-deep-dark-olive">
-              Angebote &amp; Studio
+              {ui.footer.studioHeading}
             </h3>
             <ul className="flex flex-col gap-1.5 text-sm text-soft-olive-sage">
               <li>
@@ -242,7 +315,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                   href="/paarmassage-dresden"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
-                  Paarmassage Dresden
+                  {ui.footer.couplesLink}
                 </Link>
               </li>
               <li>
@@ -250,7 +323,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                   href="/massage-gutschein-dresden"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
-                  Geschenkgutscheine
+                  {ui.footer.vouchersLink}
                 </Link>
               </li>
               <li>
@@ -258,7 +331,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                   href="/preise"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
-                  Alle Preise
+                  {ui.footer.pricesLink}
                 </Link>
               </li>
               <li>
@@ -266,7 +339,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                   href="/ueber-uns"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
-                  Über Ladda &amp; Studio
+                  {ui.footer.aboutLink}
                 </Link>
               </li>
               <li>
@@ -274,7 +347,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                   href="/faq"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
-                  Häufige Fragen (FAQ)
+                  {ui.footer.faqLink}
                 </Link>
               </li>
               <li>
@@ -282,7 +355,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                   href="/kontakt"
                   className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
                 >
-                  Kontakt &amp; Anfahrt
+                  {ui.footer.contactLink}
                 </Link>
               </li>
             </ul>
@@ -290,7 +363,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
 
           <div className="flex flex-col gap-3">
             <h3 className="font-title text-[19px] font-semibold text-on-deep-dark-olive">
-              Folgen &amp; Anfahrt
+              {ui.footer.followHeading}
             </h3>
             <div className="flex flex-col gap-2 text-sm text-soft-olive-sage">
               <a
@@ -299,7 +372,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 hover:text-on-deep-dark-olive transition-colors w-fit"
               >
-                <span>Google Maps (4,9 ★)</span>
+                <span>{ui.footer.mapsLink}</span>
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
               <a
@@ -312,8 +385,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
               <p className="text-xs text-soft-olive-sage/85 leading-relaxed pt-1">
-                Seriöse Thai-Massage (keine Erotik). Für Damen &amp; Herren.
-                Hinweis für Allergiker: Im Studio leben ruhige Katzen.
+                {ui.footer.seriousLine}
               </p>
             </div>
           </div>
@@ -325,25 +397,25 @@ export function SiteFooter({ settings }: SiteFooterProps) {
               href="/impressum"
               className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
             >
-              Impressum
+              {ui.footer.imprint}
             </Link>
             <span aria-hidden="true">·</span>
             <Link
               href="/datenschutz"
               className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
             >
-              Datenschutz
+              {ui.footer.privacy}
             </Link>
             <span aria-hidden="true">·</span>
             <Link
               href="/admin"
               className="hover:text-on-deep-dark-olive underline-offset-4 hover:underline transition-colors"
             >
-              Einstellungen
+              {ui.footer.settings}
             </Link>
           </div>
           <p className="font-body text-[13px] text-soft-olive-sage tabular-nums">
-            © 2026 Thaihausmassage Dresden · Bürgerstraße 33
+            {ui.footer.copyright}
           </p>
         </div>
       </div>
@@ -355,18 +427,21 @@ interface MobileStickyBarProps {
   settings: StudioSettings;
   onOpenBooking?: () => void;
   whatsappText?: string;
+  lang?: Lang;
 }
 
 export function MobileStickyBar({
   settings,
   onOpenBooking,
   whatsappText = 'Hallo Thaihausmassage, ich möchte gerne einen Termin buchen.',
+  lang = 'de',
 }: MobileStickyBarProps) {
   const effectiveBookingUrl = getEffectiveBookingUrl(settings);
+  const ui = SITE_I18N[lang].mobileBar;
 
   return (
     <nav
-      aria-label="Schnellaktionen"
+      aria-label={ui.ariaLabel}
       className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-warm-alabaster-cream/95 backdrop-blur-sm border-t border-outline-variant px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="grid grid-cols-3 gap-2">
@@ -375,7 +450,7 @@ export function MobileStickyBar({
           className="inline-flex flex-col items-center justify-center gap-1 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-deep-dark-olive text-[11px] font-semibold"
         >
           <Phone className="w-4 h-4 text-earthy-olive-green" aria-hidden="true" />
-          <span>Anrufen</span>
+          <span>{ui.call}</span>
         </a>
 
         {settings.contact.whatsappEnabled ? (
@@ -389,7 +464,7 @@ export function MobileStickyBar({
               className="w-4 h-4 text-earthy-olive-green"
               aria-hidden="true"
             />
-            <span>WhatsApp</span>
+            <span>{ui.whatsapp}</span>
           </a>
         ) : (
           <a
@@ -402,7 +477,7 @@ export function MobileStickyBar({
               className="w-4 h-4 text-earthy-olive-green"
               aria-hidden="true"
             />
-            <span>Anfahrt</span>
+            <span>{ui.directions}</span>
           </a>
         )}
 
@@ -414,7 +489,7 @@ export function MobileStickyBar({
             className="inline-flex flex-col items-center justify-center gap-1 py-2 rounded-lg bg-deep-dark-olive text-on-deep-dark-olive text-[11px] font-semibold"
           >
             <Calendar className="w-4 h-4 text-gold-tint" aria-hidden="true" />
-            <span>Termin buchen</span>
+            <span>{ui.book}</span>
           </a>
         ) : onOpenBooking ? (
           <button
@@ -423,7 +498,7 @@ export function MobileStickyBar({
             className="inline-flex flex-col items-center justify-center gap-1 py-2 rounded-lg bg-deep-dark-olive text-on-deep-dark-olive text-[11px] font-semibold"
           >
             <Calendar className="w-4 h-4 text-gold-tint" aria-hidden="true" />
-            <span>Termin buchen</span>
+            <span>{ui.book}</span>
           </button>
         ) : (
           <Link
@@ -431,7 +506,7 @@ export function MobileStickyBar({
             className="inline-flex flex-col items-center justify-center gap-1 py-2 rounded-lg bg-deep-dark-olive text-on-deep-dark-olive text-[11px] font-semibold"
           >
             <Calendar className="w-4 h-4 text-gold-tint" aria-hidden="true" />
-            <span>Termin buchen</span>
+            <span>{ui.book}</span>
           </Link>
         )}
       </div>
@@ -468,16 +543,18 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
 
 interface LazyMapCardProps {
   mapsUrl: string;
+  lang?: Lang;
 }
 
-export function LazyMapCard({ mapsUrl }: LazyMapCardProps) {
+export function LazyMapCard({ mapsUrl, lang = 'de' }: LazyMapCardProps) {
   const [loaded, setLoaded] = useState(false);
+  const copy = SITE_I18N[lang].directions;
 
   return (
     <div className="rounded-xl overflow-hidden border border-outline-variant bg-surface-container-low min-h-[280px] flex flex-col">
       {loaded ? (
         <iframe
-          title="Standort Thaihausmassage Dresden-Pieschen, Bürgerstraße 33"
+          title={`Standort Thaihausmassage Dresden-Pieschen, ${copy.mapTitle}`}
           src="https://www.google.com/maps?q=B%C3%BCrgerstra%C3%9Fe+33,+01127+Dresden&output=embed"
           className="w-full h-[300px] border-0"
           loading="lazy"
@@ -490,11 +567,10 @@ export function LazyMapCard({ mapsUrl }: LazyMapCardProps) {
           </div>
           <div className="flex flex-col gap-1.5 max-w-sm">
             <h3 className="font-title text-[22px] font-semibold text-deep-dark-olive">
-              Bürgerstraße 33, 01127 Dresden
+              {copy.mapTitle}
             </h3>
             <p className="text-sm text-on-surface-muted leading-relaxed">
-              Karte wird erst nach Klick geladen (Datenschutz &amp; schneller
-              Seitenaufbau).
+              {copy.mapNotice}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -504,7 +580,7 @@ export function LazyMapCard({ mapsUrl }: LazyMapCardProps) {
               className="inline-flex items-center gap-2 px-5 h-10 rounded-full bg-deep-dark-olive text-on-deep-dark-olive hover:bg-earthy-olive-green transition-colors text-sm font-semibold"
             >
               <MapPin className="w-4 h-4" aria-hidden="true" />
-              <span>Karte laden</span>
+              <span>{copy.loadMap}</span>
             </button>
             <a
               href={mapsUrl}
@@ -512,7 +588,7 @@ export function LazyMapCard({ mapsUrl }: LazyMapCardProps) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-5 h-10 rounded-full border border-outline-variant text-deep-dark-olive hover:bg-soft-olive-sage transition-colors text-sm font-semibold"
             >
-              <span>In Google Maps öffnen</span>
+              <span>{copy.openMaps}</span>
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>

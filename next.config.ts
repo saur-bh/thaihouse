@@ -27,6 +27,12 @@ export default function nextConfig(phase: string): NextConfig {
     async redirects() {
       return [
         {
+          source: '/:path*',
+          has: [{ type: 'host', value: 'www.thaihausmassage.com' }],
+          destination: 'https://thaihausmassage.com/:path*',
+          permanent: true,
+        },
+        {
           source: '/privacy-policy',
           destination: '/datenschutz',
           permanent: true,

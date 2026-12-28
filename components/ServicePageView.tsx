@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Star,
 } from 'lucide-react';
+import { useSiteLang } from '@/hooks/useSiteLang';
 import { STUDIO_CONTACT } from '@/lib/data';
 import {
   SERVICE_PAGES,
@@ -46,9 +47,9 @@ export default function ServicePageView({
   settings,
 }: ServicePageViewProps) {
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [lang, handleLangChange] = useSiteLang();
   const tDe = TRANSLATIONS.de;
   const statusDe = STATUS_COPY.de;
-  const calendarDe = CALENDAR_COPY.de;
   const effectiveBookingUrl = getEffectiveBookingUrl(settings);
 
   const relatedPages = page.relatedSlugs
@@ -95,6 +96,8 @@ export default function ServicePageView({
         settings={settings}
         onOpenBooking={() => setBookingOpen(true)}
         activePath={`/${page.slug}`}
+        lang={lang}
+        onLangChange={handleLangChange}
       />
 
       <main className="flex-1">
@@ -434,17 +437,18 @@ export default function ServicePageView({
               </div>
             </div>
             <div className="lg:col-span-7">
-              <LazyMapCard mapsUrl={settings.contact.mapsUrl} />
+              <LazyMapCard mapsUrl={settings.contact.mapsUrl} lang={lang} />
             </div>
           </div>
         </section>
       </main>
 
-      <SiteFooter settings={settings} />
+      <SiteFooter settings={settings} lang={lang} />
       <MobileStickyBar
         settings={settings}
         onOpenBooking={() => setBookingOpen(true)}
         whatsappText={`Hallo Thaihausmassage, ich interessiere mich für: ${page.shortLabel}.`}
+        lang={lang}
       />
 
       <BookingModal
@@ -452,9 +456,9 @@ export default function ServicePageView({
         initialMode={page.bookingMode}
         initialServiceId={page.bookingServiceId}
         settings={settings}
-        statusCopy={statusDe}
-        calendarCopy={calendarDe}
-        t={tDe}
+        statusCopy={STATUS_COPY[lang]}
+        calendarCopy={CALENDAR_COPY[lang]}
+        t={TRANSLATIONS[lang]}
         onClose={() => setBookingOpen(false)}
         onSaved={() => {}}
       />
