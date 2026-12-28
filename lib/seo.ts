@@ -1,11 +1,16 @@
 import type { StudioSettings } from './site-settings';
 import { HERO_IMAGE, MASSAGE_SERVICES, STUDIO_CONTACT } from './data';
+import { ALL_STUDIO_FAQS, type FaqItem, type ServicePageConfig } from './seo-pages';
 import { TRANSLATIONS } from './translations';
 
 export const DEFAULT_SITE_URL = 'https://thaihausmassage.com';
 
 export function resolveSiteUrl(): string {
-  const envUrl = process.env.APP_URL?.trim();
+  const envUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.APP_URL ||
+    ''
+  ).trim();
   if (envUrl) {
     try {
       const parsed = new URL(envUrl);
@@ -17,6 +22,10 @@ export function resolveSiteUrl(): string {
     }
   }
   return DEFAULT_SITE_URL;
+}
+
+export function isPreviewDeployment(): boolean {
+  return process.env.VERCEL_ENV === 'preview';
 }
 
 export const LOCAL_AREA_COPY = {
@@ -78,12 +87,12 @@ export function buildLocalBusinessJsonLd(
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'DaySpa',
-    '@id': `${siteUrl}/#localbusiness`,
+    '@type': ['HealthAndBeautyBusiness', 'DaySpa'],
+    '@id': `${siteUrl}/#business`,
     name: 'Thaihausmassage Dresden',
     alternateName: 'Thai Hause Massage Dresden-Pieschen',
     description:
-      'Authentische traditionelle Thai-Massage, warme Ölmassagen, Nacken- & Rückenmassagen sowie Paarmassagen in Dresden-Pieschen (Bürgerstraße 33). Seriöse Behandlungen von erfahrenen Therapeutinnen für Frauen und Männer.',
+      'Authentische traditionelle Thai-Massage, Ganzkörpermassage, kräftige Sportmassage, warme Ölmassagen, Rücken- & Nackenmassagen sowie Paarmassagen in Dresden-Pieschen (Bürgerstraße 33).',
     url: siteUrl,
     image: `${siteUrl}${HERO_IMAGE}`,
     telephone: settings.contact.phoneHref.replace(/^tel:/, ''),
@@ -140,43 +149,92 @@ export function buildLocalBusinessJsonLd(
   };
 }
 
-export function buildFaqJsonLd(settings: StudioSettings) {
+export function buildServiceJsonLd(
+  page: ServicePageConfig,
+  settings: StudioSettings,
+  siteUrl: string
+) {
+  let minPrice = page.startingPriceEur;
+  if (page.pricingSource.kind === 'massage') {
+    const prices = page.pricingSource.ids.flatMap((id) =>
+      (settings.pricing.massages[id] ?? []).map((opt) => opt.priceEur)
+    );
+    if (prices.length > 0) minPrice = Math.min(...prices);
+  } else if (page.pricingSource.kind === 'couple') {
+    const prices = page.pricingSource.ids.map(
+      (id) => settings.pricing.coupleVouchers[id].priceEur
+    );
+    if (prices.length > 0) minPrice = Math.min(...prices);
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: page.h1,
+    description: page.metaDescription,
+    url: `${siteUrl}/${page.slug}`,
+    image: `${siteUrl}${page.heroImage}`,
+    provider: {
+      '@type': ['HealthAndBeautyBusiness', 'DaySpa'],
+      '@id': `${siteUrl}/#business`,
+      name: 'Thaihausmassage Dresden',
+      telephone: settings.contact.phoneHref.replace(/^tel:/, ''),
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: STUDIO_CONTACT.street,
+        addressLocality: 'Dresden',
+        postalCode: '01127',
+        addressRegion: 'Sachsen',
+        addressCountry: 'DE',
+      },
+    },
+    areaServed: [
+      { '@type': 'Neighborhood', name: 'Dresden-Pieschen' },
+      { '@type': 'City', name: 'Dresden' },
+    ],
+    offers: {
+      '@type': 'AggregateOffer',
+      lowPrice: minPrice,
+      priceCurrency: 'EUR',
+      availability: 'https://schema.org/InStock',
+    },
+  };
+}
+
+export function buildBreadcrumbJsonLd(
+  items: Array<{ name: string; path: string }>,
+  siteUrl: string
+) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: `${siteUrl}${item.path}`,
+    })),
+  };
+}
+
+export function buildFaqJsonLd(
+  _settings?: StudioSettings,
+  faqs: FaqItem[] = ALL_STUDIO_FAQS
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'Wo befindet sich Thaihausmassage in Dresden und wie erreiche ich das Studio?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Unser Studio liegt zentral in Dresden-Pieschen in der Bürgerstraße 33, 01127 Dresden — wenige Schritte von der Tram-13-Haltestelle Bürgerstraße sowie nahe Oschatzer Straße, Rathaus Pieschen (Tram 4 & 9) und S-Bahnhof Pieschen (S1). Gut erreichbar aus Mickten, Neustadt, Trachenberge und Kaditz.',
-        },
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
       },
-      {
-        '@type': 'Question',
-        name: 'Wer führt die Massagen durch und sind Frauen sowie Männer willkommen?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Alle Behandlungen werden ausschließlich von weiblichen, erfahrenen Therapeutinnen durchgeführt. Frauen und Männer sind gleichermaßen herzlich willkommen. Wir bieten ausschließlich seriöse, traditionelle Thai-Massage und warme Ölmassagen an (keine Erotik).',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Wie kann ich einen Termin in Dresden-Pieschen vereinbaren?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Sie können Ihren Wunschtermin telefonisch unter ${settings.contact.phoneDisplay} oder über unser Terminanfrage-Formular mit Kalender-Einladung vereinbaren. Öffnungszeiten: Montag bis Samstag 09:00–19:00 Uhr, Sonntag nach Vereinbarung.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Gibt es Gutscheine, Paarmassagen und einen kleinen Studio-Shop?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Ja, wir bieten Geschenkgutscheine und Paarmassagen (z. B. 30, 60 oder 90 Minuten) sowie in unserem Studio-Shop handgefertigte Kerzen, Aromaöle, Kräuterseifen und ausgewählten Schmuck an.',
-        },
-      },
-    ],
+    })),
   };
+}
+
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
 }

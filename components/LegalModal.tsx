@@ -91,7 +91,7 @@ export default function LegalModal({
               ))}
               {kind === 'privacy' && (
                 <Link
-                  href="/privacy-policy"
+                  href="/datenschutz"
                   onClick={onClose}
                   className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-earthy-olive-green hover:underline underline-offset-4 w-fit"
                 >

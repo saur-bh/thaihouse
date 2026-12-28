@@ -172,18 +172,18 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       closeMenu: 'Menü schließen',
     },
     hero: {
-      eyebrow: 'Authentisches Thai-Spa · Dresden-Pieschen',
-      title: 'Thaihausmassage — Ihr Ruhepol für echte Entspannung in Dresden.',
+      eyebrow: 'Authentische Thai-Massage · Dresden-Pieschen',
+      title: 'Authentische Thai-Massage in Dresden-Pieschen',
       subtitle:
-        'Treten Sie ein in eine Welt aus warmem Kerzenlicht, duftenden Kräuterölen und traditioneller thailändischer Heilkunst — Ihre persönliche Auszeit in der Bürgerstraße 33.',
-      ctaPrimary: 'Online Termin (Google)',
+        'Entdecken Sie traditionelle Thai-Massage, wohltuende Ganzkörpermassage, kräftige Sportmassage und entspannende Ölmassage in Dresden-Pieschen. Individuell auf Ihre Bedürfnisse abgestimmt – direkt in der Bürgerstraße 33.',
+      ctaPrimary: 'Jetzt Termin buchen',
       ctaWhatsapp: 'WhatsApp Anfrage',
-      trustRating: '4,9 auf Google',
-      trustHours: 'Mo–Sa 09:00–19:00',
-      trustPets: 'Haustierfreundlich',
+      trustRating: '4,9 bei Google',
+      trustHours: 'Mo–Sa 09–19 Uhr',
+      trustPets: 'Ab 35 €',
       trustSerious: 'Seriöse Thai-Massage',
       imageAlt: 'Authentischer Empfang von Thaihausmassage Dresden mit thailändischer Begrüßungsstatue, geschnitztem Holzmandala, Buddha-Altar und Zimmerpflanzen',
-      imageCaption: 'Willkommen im Studio · Bürgerstraße 33',
+      imageCaption: 'Thaihausmassage · Bürgerstraße 33, Dresden-Pieschen',
     },
     techniques: {
       eyebrow: 'Tradition & Wirkung',
@@ -231,13 +231,13 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
         'thai-oil': {
           name: 'Thailändische Ölmassage',
           description:
-            'Sanfte Ganzkörpermassage mit warmen, aromatischen Naturölen.',
+            'Kombiniert gezielte Thai-Akupressur mit warmem Aromaöl — ideal bei leichten Verspannungen (mittlerer Druck).',
           whatsappText: 'Hallo, ich möchte gerne eine Thailändische Ölmassage buchen.',
         },
         oil: {
-          name: 'Ölmassage',
+          name: 'Entspannende Ölmassage',
           description:
-            'Wohltuende Entspannungsmassage mit pflegenden Ölen für neue Balance.',
+            'Sanfte, fließende Streichungen mit warmem Naturöl für tiefe Erholung und gepflegte Haut (sanfter Druck).',
           whatsappText: 'Hallo, ich möchte gerne eine Ölmassage buchen.',
         },
         sport: {
@@ -376,7 +376,7 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       title: 'Jetzt direkt Ihren Termin sichern',
       subtitle:
         'Schreiben Sie mir kurz per WhatsApp, rufen Sie an oder buchen Sie direkt über Google — ich nehme mir Zeit für Sie und berate Sie gerne persönlich.',
-      ctaGoogle: 'Über Google buchen',
+      ctaGoogle: 'Jetzt online buchen',
       ctaWhatsapp: 'WhatsApp öffnen',
       socialEyebrow: 'Community & Einblicke',
       socialTitle: 'Folgen & Bewerten',

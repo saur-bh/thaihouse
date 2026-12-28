@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Cormorant_Garamond, Lato } from 'next/font/google';
 import { HERO_IMAGE } from '@/lib/data';
-import { resolveSiteUrl } from '@/lib/seo';
+import { isPreviewDeployment, resolveSiteUrl } from '@/lib/seo';
 import './globals.css';
 
 const cormorantGaramond = Cormorant_Garamond({
@@ -20,51 +20,54 @@ const lato = Lato({
 });
 
 const siteUrl = resolveSiteUrl();
-const pageTitle = 'Thaihausmassage Dresden-Pieschen – Thai-Massage & Ölmassage';
+const isPreview = isPreviewDeployment();
+const pageTitle = 'Thai Massage Dresden-Pieschen | Thaihausmassage';
 const pageDescription =
-  'Authentische Thai-Massage & warme Ölmassage in Dresden-Pieschen (Bürgerstraße 33). Nahe Mickten, Neustadt & Rathaus Pieschen. Termin anfragen!';
+  'Traditionelle Thai-Massage in Dresden-Pieschen. Ganzkörpermassage, Sportmassage, Ölmassage und Rückenmassage ab 35 €. Jetzt online Termin buchen!';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: pageTitle,
+  title: {
+    default: pageTitle,
+    template: '%s | Thaihausmassage Dresden',
+  },
   description: pageDescription,
   keywords: [
+    'Thai Massage Dresden',
     'Thai Massage Dresden Pieschen',
     'Traditionelle Thaimassage Bürgerstraße Dresden',
-    'Thaimassage Dresden 01127',
+    'Ganzkörpermassage Dresden',
+    'Sportmassage Dresden',
+    'Ölmassage Dresden',
+    'Rückenmassage Dresden',
+    'Nackenmassage Dresden',
+    'Paarmassage Dresden',
+    'Massage Gutschein Dresden',
     'Thai Massage Dresden Mickten',
     'Thai Massage Dresden Neustadt',
-    'Thai Massage Dresden Trachenberge',
-    'Thai Massage Dresden Kaditz',
-    'Massage Leipziger Straße Dresden',
-    'Massage Oschatzer Straße Rathaus Pieschen',
-    'Aromaölmassage Dresden Pieschen',
-    'Warme Ölmassage Dresden',
-    'Rücken und Nackenmassage Dresden Pieschen',
-    'Paarmassage Dresden Pieschen',
-    'Thaimassage Gutschein Dresden',
-    'Seriöse Thaimassage ohne Erotik Dresden',
-    'Thai Hause Massage Dresden',
+    'Massage Pieschen 01127',
   ],
-  alternates: {
-    canonical: '/',
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-snippet': -1,
-      'max-image-preview': 'large',
-      'max-video-preview': -1,
-    },
-  },
+  robots: isPreview
+    ? {
+        index: false,
+        follow: false,
+      }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          'max-snippet': -1,
+          'max-image-preview': 'large',
+          'max-video-preview': -1,
+        },
+      },
   openGraph: {
     title: pageTitle,
     description: pageDescription,
     type: 'website',
-    url: '/',
+    url: siteUrl,
     siteName: 'Thaihausmassage Dresden',
     locale: 'de_DE',
     alternateLocale: ['en_US', 'th_TH', 'cs_CZ'],

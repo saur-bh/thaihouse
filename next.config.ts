@@ -24,6 +24,15 @@ export default function nextConfig(phase: string): NextConfig {
     },
     output: 'standalone',
     transpilePackages: ['motion'],
+    async redirects() {
+      return [
+        {
+          source: '/privacy-policy',
+          destination: '/datenschutz',
+          permanent: true,
+        },
+      ];
+    },
     webpack: (config, { dev }) => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

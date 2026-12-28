@@ -1,13 +1,25 @@
 import type { MetadataRoute } from 'next';
-import { resolveSiteUrl } from '@/lib/seo';
+import { isPreviewDeployment, resolveSiteUrl } from '@/lib/seo';
 
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = resolveSiteUrl();
+
+  if (isPreviewDeployment()) {
+    return {
+      rules: [
+        {
+          userAgent: '*',
+          disallow: ['/'],
+        },
+      ],
+    };
+  }
+
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/privacy-policy'],
+        allow: ['/'],
         disallow: ['/admin', '/api/'],
       },
     ],
