@@ -2,7 +2,7 @@ import type { StudioSettings } from './site-settings';
 import { HERO_IMAGE, MASSAGE_SERVICES, STUDIO_CONTACT } from './data';
 import { TRANSLATIONS } from './translations';
 
-export const DEFAULT_SITE_URL = 'https://www.thaihausemassage.de';
+export const DEFAULT_SITE_URL = 'https://thaihausmassage.com';
 
 export function resolveSiteUrl(): string {
   const envUrl = process.env.APP_URL?.trim();
